@@ -57,6 +57,27 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-se
 .illus{font-size:12px;color:var(--mute);margin-top:4px}
 .why{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
 .why li{margin:4px 0}
+.card{background:var(--soft);border:1px solid var(--edge);border-radius:10px;padding:0 12px;margin:10px 0}
+.card[open]{padding-bottom:12px}
+.card>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:12px 0;flex-wrap:wrap}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.card[open]>summary::after{transform:rotate(-135deg)}
+.card .ct{font:600 16px Outfit,sans-serif;color:var(--ink)}
+.card .ch{font-size:13px;color:var(--mute)}
+.card .now,.card .out{background:var(--panel)}
+.card textarea,.card input[type=text]{background:var(--panel)}
+.card .chip{background:var(--panel)}
+.card .chip.on{background:#ffbf4718}
+.sub{margin-top:6px}
+.sub>summary{cursor:pointer;color:var(--mute);font-size:14px}
+.lab{font:600 14px Outfit,sans-serif;margin:14px 0 4px;color:var(--ink)}
+.set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:start}
+.set .sl2{font-size:14px;padding-top:8px}
+.set .row{margin:0}
+.tempr{display:grid;grid-template-columns:minmax(0,1fr) 2.5em;gap:10px;align-items:center;min-height:36px}
+.note{margin-bottom:4px}
+
 #selinfo:empty{display:none}
 .banner{margin-top:10px;max-width:min(760px,100%);background:#080c1ce0;border:1px solid var(--edge);border-left:3px solid var(--lamp);border-radius:8px;padding:8px 12px;font:500 clamp(15px,1.7vw,21px)/1.35 Outfit,sans-serif;letter-spacing:-.01em}
 .banner .p{color:var(--mute)}
@@ -199,35 +220,49 @@ summary{cursor:pointer;color:var(--mute);font-size:14px}
     <div class="body">
       <section id="sec-obres">
         <p class="step">Les obres: l'entrenament</p>
-        <p class="note">Al principi el model no sap res: totes les paraules són edificis iguals, posats en quadrícula, i no hi ha cap carrer. Cada passada llegeix un tros del text i ajusta els pesos.</p>
-        <p class="meta" style="margin:0 0 4px">Tria els textos amb què s'entrenarà la ciutat:</p>
-        <div class="row" id="themes" style="margin-top:0"></div>
-        <div class="now" id="tnow"></div>
-        <div class="bar"><div id="prog"></div></div>
-        <p class="meta" id="tmeta"></p>
-        <div class="row">
-          <button class="btn" id="pass">Entrena una passada</button>
-          <button class="btn ghost" id="all">Entrena-ho tot</button>
-          <button class="btn ghost" id="restart">Torna a començar</button>
-        </div>
-        <h3>Barris que es formen</h3>
-        <p class="meta" style="margin:0">Les paraules que surten en contextos semblants s'acosten.</p>
-        <div class="nbs" id="nbs"></div>
-        <h3>Continuïtat d'una paraula</h3>
-        <p class="meta" style="margin:0">Un cop entrenat, toca un edifici. S'encenen els carrers cap a les paraules que hi poden venir després (taronja) i es marquen les que hi solen anar abans (turquesa). Toca a fora per esborrar-ho.</p>
-        <div class="now" id="selinfo" style="margin-top:8px;min-height:0"></div>
-        <h3>Afinar la ciutat</h3>
-        <p class="meta" style="margin:0">Quan la ciutat ja està construïda, pots afegir-hi un text nou sense començar de zero. Els carrers que ja hi eren es mantenen, s'eixamplen els que el text nou reforça i surten edificis nous, en verd, als afores. Prova-ho amb la recepta de la paella i després torna a preguntar «per fer la paella cal».</p>
-        <textarea id="fttxt" spellcheck="false" aria-label="Text nou per afinar el model" style="height:110px;margin-top:8px"></textarea>
-        <div class="row"><button class="btn ghost" id="ft" disabled>Afina amb aquest text</button></div>
-        <details>
-          <summary>Textos d'entrenament (hi pots enganxar els teus)</summary>
-          <textarea id="txt" spellcheck="false" aria-label="Textos per entrenar el model"></textarea>
-          <p class="meta" id="wc"></p>
-          <div class="row">
-            <button class="btn ghost" id="usetxt">Fes una ciutat nova amb aquest text</button>
-            <button class="btn ghost" id="reset">Receptes d'exemple</button>
+        <p class="note">Al principi totes les paraules són edificis iguals i no hi ha cap carrer. Cada passada llegeix un tros del text i ajusta els pesos.</p>
+
+        <details class="card" open>
+          <summary><span class="ct">1. Textos</span><span class="ch">Amb què s'entrena la ciutat</span></summary>
+          <div class="row" id="themes" style="margin-top:0"></div>
+          <details class="sub">
+            <summary>Enganxa-hi els teus textos</summary>
+            <textarea id="txt" spellcheck="false" aria-label="Textos per entrenar el model"></textarea>
+            <p class="meta" id="wc"></p>
+            <div class="row">
+              <button class="btn ghost" id="usetxt">Fes una ciutat nova amb aquest text</button>
+              <button class="btn ghost" id="reset">Receptes d'exemple</button>
+            </div>
+          </details>
+        </details>
+
+        <details class="card" open>
+          <summary><span class="ct">2. Entrenament</span><span class="ch">Passada a passada</span></summary>
+          <div class="row" style="margin-top:0">
+            <button class="btn" id="pass">Entrena una passada</button>
+            <button class="btn ghost" id="all">Entrena-ho tot</button>
+            <button class="btn ghost" id="restart">Torna a començar</button>
           </div>
+          <div class="bar"><div id="prog"></div></div>
+          <p class="meta" id="tmeta"></p>
+          <div class="now" id="tnow"></div>
+        </details>
+
+        <details class="card" open>
+          <summary><span class="ct">3. Explora la ciutat</span><span class="ch">Barris i continuïtat</span></summary>
+          <p class="lab">Barris que es formen</p>
+          <p class="meta" style="margin:0 0 6px">Les paraules que surten en contextos semblants s'acosten.</p>
+          <div class="nbs" id="nbs"></div>
+          <p class="lab">Continuïtat d'una paraula</p>
+          <p class="meta" style="margin:0">Toca un edifici: en taronja, les paraules que hi poden venir després; en turquesa, les que hi solen anar abans. Toca a fora per esborrar-ho.</p>
+          <div class="now" id="selinfo" style="margin-top:8px;min-height:0"></div>
+        </details>
+
+        <details class="card">
+          <summary><span class="ct">4. Afinar</span><span class="ch">Afegir un text sense començar de zero</span></summary>
+          <p class="meta" style="margin:0">Els carrers que ja hi eren es mantenen, s'eixamplen els que el text nou reforça i surten edificis nous, en verd. Amb les receptes, prova la paella i després pregunta «per fer la paella cal».</p>
+          <textarea id="fttxt" spellcheck="false" aria-label="Text nou per afinar el model" style="height:110px;margin-top:8px"></textarea>
+          <div class="row"><button class="btn ghost" id="ft" disabled>Afina amb aquest text</button></div>
         </details>
       </section>
 
@@ -254,45 +289,67 @@ summary{cursor:pointer;color:var(--mute);font-size:14px}
       <section id="sec-nit" hidden>
         <p class="step">De nit: la inferència</p>
         <p class="note">La ciutat ja no canvia. Escriu l'inici d'una frase i avança pas a pas: primer s'encenen els fanals, després el model tria el carrer.</p>
-        <form id="f"><input type="text" id="prompt" value="per fer la paella cal" aria-label="Inici de la frase" autocomplete="off"></form>
-        <div class="row" id="presets"></div>
-        <div class="now" id="inow"></div>
-        <div class="row">
-          <button class="btn" id="next">Encén els fanals</button>
-          <button class="btn ghost" id="auto">Automàtic</button>
-          <button class="btn ghost" id="again">Reinicia la frase</button>
-        </div>
-        <div class="row" id="llarg" style="align-items:center">
-          <span style="font-size:14px">Llargada</span>
-          <button class="chip" type="button" data-v="1">1</button>
-          <button class="chip on" type="button" data-v="3">3 frases</button>
-          <button class="chip" type="button" data-v="6">6</button>
-        </div>
-        <div class="row" id="mems" style="align-items:center">
-          <span style="font-size:14px">Memòria</span>
-          <button class="chip" type="button" data-v="5">5</button>
-          <button class="chip" type="button" data-v="10">10</button>
-          <button class="chip" type="button" data-v="25">25</button>
-          <button class="chip on" type="button" data-v="50">50 paraules</button>
-          <input type="hidden" id="win" value="50">
-        </div>
-        <p class="meta" style="margin-top:-4px">Finestra de context: quantes paraules recorda el model. Les més antigues s'apaguen i ja no compten. Amb més memòria, el model no perd el fil de la recepta.</p>
-        <label class="sl" for="temp">Temperatura <input type="range" id="temp" min="0.2" max="1.6" step="0.1" value="0.7"><b id="tv">0.7</b></label>
-        <p class="meta" style="margin-top:-8px">Baixa: sempre el carrer més brillant. Alta: de vegades se'n va per un altre.</p>
-        <div id="warn"></div>
-        <h3>El que escriu</h3>
-        <div class="out" id="out"></div>
-        <h3>Carrers il·luminats</h3>
-        <p class="meta" style="margin:0">Probabilitat de cada paraula de ser la següent. Els edificis candidats creixen igual.</p>
-        <div class="cands" id="cands"></div>
-        <h3>Dues ciutats, la mateixa pregunta</h3>
-        <p class="meta" style="margin:0">Una segona ciutat entrenada amb consells d'hort. Amb les receptes comparteix paraules (tomàquets, ceba, all, aigua), però no els carrers: cada ciutat respon amb el que ha llegit.</p>
-        <div class="row">
-          <button class="chip" type="button" id="cityA">Mapa: ciutat de les receptes</button>
-          <button class="chip" type="button" id="cityB">Mapa: ciutat de l'hort</button>
-        </div>
-        <div class="row"><button class="btn ghost" id="cmp">Fes la pregunta a totes dues</button></div>
-        <div class="cmp" id="cmpout"></div>
+
+        <details class="card" open>
+          <summary><span class="ct">1. Pregunta</span><span class="ch">L'inici de la frase</span></summary>
+          <form id="f"><input type="text" id="prompt" value="per fer la paella cal" aria-label="Inici de la frase" autocomplete="off"></form>
+          <div class="row" id="presets"></div>
+          <div id="warn"></div>
+        </details>
+
+        <details class="card" open>
+          <summary><span class="ct">2. Pas a pas</span><span class="ch">Fanals, carrer, paraula</span></summary>
+          <div class="row" style="margin-top:0">
+            <button class="btn" id="next">Encén els fanals</button>
+            <button class="btn ghost" id="auto">Automàtic</button>
+            <button class="btn ghost" id="again">Reinicia la frase</button>
+          </div>
+          <div class="now" id="inow"></div>
+          <p class="lab">El que escriu</p>
+          <div class="out" id="out"></div>
+          <p class="lab">Carrers il·luminats</p>
+          <p class="meta" style="margin:0">Probabilitat de cada paraula de ser la següent.</p>
+          <div class="cands" id="cands"></div>
+        </details>
+
+        <details class="card" open>
+          <summary><span class="ct">3. Ajustos</span><span class="ch">Llargada, memòria i temperatura</span></summary>
+          <div class="set">
+            <span class="sl2">Llargada</span>
+            <div class="row" id="llarg">
+              <button class="chip" type="button" data-v="1">1</button>
+              <button class="chip on" type="button" data-v="3">3 frases</button>
+              <button class="chip" type="button" data-v="6">6</button>
+            </div>
+            <span class="sl2">Memòria</span>
+            <div>
+              <div class="row" id="mems">
+                <button class="chip" type="button" data-v="5">5</button>
+                <button class="chip" type="button" data-v="10">10</button>
+                <button class="chip" type="button" data-v="25">25</button>
+                <button class="chip on" type="button" data-v="50">50 paraules</button>
+                <input type="hidden" id="win" value="50">
+              </div>
+              <p class="meta" style="margin:0">Quantes paraules recorda. Les més antigues s'apaguen i ja no compten.</p>
+            </div>
+            <span class="sl2">Temperatura</span>
+            <div>
+              <div class="tempr"><input type="range" id="temp" min="0.2" max="1.6" step="0.1" value="0.7" aria-label="Temperatura"><b id="tv">0.7</b></div>
+              <p class="meta" style="margin:0">Baixa: sempre el carrer més brillant. Alta: de vegades se'n va per un altre.</p>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary><span class="ct">4. Dues ciutats</span><span class="ch">La mateixa pregunta a dos models</span></summary>
+          <p class="meta" style="margin:0">Una segona ciutat entrenada amb consells d'hort. Comparteix paraules amb les receptes (tomàquets, ceba, all), però no els carrers.</p>
+          <div class="row">
+            <button class="chip" type="button" id="cityA">Mapa: ciutat entrenada</button>
+            <button class="chip" type="button" id="cityB">Mapa: ciutat de l'hort</button>
+          </div>
+          <div class="row" style="margin-top:0"><button class="btn ghost" id="cmp">Fes la pregunta a totes dues</button></div>
+          <div class="cmp" id="cmpout"></div>
+        </details>
       </section>
     </div>
   </div>
