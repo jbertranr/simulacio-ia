@@ -17,6 +17,7 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.21 | [894eeb0](../../commit/894eeb0) | La pregunta i la recepta dominant mantenen el tema (memòria de recepta), perquè la resposta no es dilueixi |
 | v0.22 | [3c63533](../../commit/3c63533) | Redisseny de les pestanyes 1 i 2 en apartats plegables |
 | v0.23 | [cc8a69b](../../commit/cc8a69b) | Diagnòstic de càrrega: si falla MapLibre o WebGL, el requadre d'estat ho diu |
+| v0.24 | vegeu l'historial | Mapa ampliable a tota la pantalla amb controls flotants; càmera de la inferència: Conjunt (no gira), Segueix o Fixa |
 
 ## Contingut
 
