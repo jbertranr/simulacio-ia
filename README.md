@@ -1,0 +1,19 @@
+# Simulació IA: la ciutat de nit
+
+Prototip didàctic del projecte **PRJ-SIMIL-IA** (Ajuntament de Mataró · Jordi Bertran).
+
+Explica com funciona un model de llenguatge amb un símil: cada paraula és un edifici, entrenar és construir la ciutat i preguntar és passejar-hi de nit cap al carrer més il·luminat.
+
+## Com obrir-lo
+
+Obre `index.html` amb un navegador que tingui **WebGL** actiu (Chrome, Safari, Firefox o Edge). Cal connexió a internet per carregar la llibreria MapLibre GL JS 4.7.1 des d'unpkg.com.
+
+## Versions
+
+Cada versió té una etiqueta (`git tag`). Per veure'n una: `git checkout v0.22`.
+
+| Versió | Canvis principals |
+|---|---|
+| v0.21 | La pregunta i la recepta dominant mantenen el tema (memòria de recepta), perquè la resposta no es dilueixi |
+| v0.22 | Redisseny de les pestanyes 1 i 2 en apartats plegables |
+| v0.23 | Diagnòstic de càrrega: si falla MapLibre o WebGL, el requadre d'estat ho diu |

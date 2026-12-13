@@ -1,0 +1,1791 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>La ciutat de nit</title>
+<meta name="claude:search" content="Simulador didàctic que explica com funciona un model de llenguatge amb el símil d'una ciutat de nit. La ciutat comença amb tots els edificis iguals; tu entrenes el model passada a passada amb textos (per defecte, receptes de cuina en català) i veus com creixen els edificis, s'obren carrers i les paraules afins s'acosten en barris. Després guies la inferència pas a pas: s'encenen els fanals i el model tria el carrer més il·luminat. Mapa 3D nocturn interactiu.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a teaching toy, calm and nocturnal, guided step by step
+   IDEA a city at night seen from above: words are buildings, learned weights are streets, lamps light the way
+   PICTURE the 3D MapLibre city, full height; starts as an even grid of identical blocks
+   COLOUR night navy ground, ink pale blue-white, lamp amber, visited cream, dim street indigo, neighbour teal
+   TYPE Outfit 600 for titles + Inter for text
+   LAYOUT laptop: map fills the left, 400px guide panel on the right; phone: map 52% on top, panel below */
+:root{color-scheme:dark;--bg:#080c1c;--panel:#0f1530;--edge:#232c55;--ink:#e8ecff;--mute:#98a2cc;--lamp:#ffbf47;--lamp2:#ffe6a6;--nb:#6fe0d0;--soft:#161e40}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+.mapwrap{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111a3d,#080c1c 70%)}
+#map{position:absolute;inset:0}
+.maplibregl-map{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.maplibregl-canvas-container,.maplibregl-canvas{position:absolute;left:0;top:0}
+.maplibregl-canvas{outline:none}
+.maplibregl-marker{position:absolute;top:0;left:0;will-change:transform}
+.lbl{font:500 11px/1 Inter,sans-serif;color:#aeb8e6;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #080c1c,0 0 6px #080c1c;transform:translateY(-4px)}
+.lbl.big{font-size:13px;color:#cfd6f7}
+.lbl.nbr{color:var(--nb);font-weight:600;font-size:14px}
+.lbl.sel{color:#fff;font-weight:600;font-size:16px}
+.lbl.cand{color:var(--lamp);font-weight:600;font-size:14px}
+.lbl.here{color:#fff;font-weight:600;font-size:16px}
+.lbl.seen{color:var(--lamp2)}
+.lbl.off{visibility:hidden!important}
+.lbl.far:not(.cand):not(.here):not(.seen):not(.sel):not(.nbr):not(.nou){visibility:hidden}
+#map.guided .lbl:not(.glbl){visibility:hidden!important}
+.blbl{font:600 14px/1 Outfit,sans-serif;white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #080c1c,0 0 8px #080c1c;opacity:.95}
+#map.guided .blbl,#map.inf .blbl{visibility:hidden!important}
+#map:not(.guided) .glbl{visibility:hidden!important}
+.glbl{font-size:13px;color:#7f8bc0}
+.glbl.on{color:var(--lamp2);font-weight:600}
+.glbl.key{color:#ffd27a;font-weight:700;font-size:16px}
+.glbl.cand{color:var(--lamp);font-weight:600;font-size:15px}
+.glbl.here{color:#fff;font-weight:700;font-size:16px}
+.banner .key{color:#ffd27a;font-weight:700;border-bottom:2px solid var(--lamp)}
+.banner .dim{color:#4b5487}
+.banner .gone{color:#4b5487!important;text-decoration:line-through;text-decoration-color:#4b548799}
+.lbl.nou{color:#7be3a6;font-weight:600}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.cmp .now{font-size:14px}
+.cmp b{display:block;margin-bottom:4px;color:var(--ink)}
+.cmp .g{color:var(--lamp2)}
+.illus{font-size:12px;color:var(--mute);margin-top:4px}
+.why{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
+.why li{margin:4px 0}
+#selinfo:empty{display:none}
+.banner{margin-top:10px;max-width:min(760px,100%);background:#080c1ce0;border:1px solid var(--edge);border-left:3px solid var(--lamp);border-radius:8px;padding:8px 12px;font:500 clamp(15px,1.7vw,21px)/1.35 Outfit,sans-serif;letter-spacing:-.01em}
+.banner .p{color:var(--mute)}
+.banner .g{color:var(--lamp2);display:inline-block;white-space:pre}
+.banner .g.new{color:#fff;animation:pop .6s ease-out}
+.banner small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-bottom:2px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(1.15)}to{opacity:1;transform:none}}
+.hud{z-index:3;position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));right:16px;pointer-events:none}
+.hud h1{font:600 clamp(24px,3vw,34px)/1.05 Outfit,sans-serif;letter-spacing:-.02em;margin:0}
+.hud p{margin:4px 0 0;color:var(--mute);max-width:46ch;font-size:14px}
+.legend{max-width:calc(100% - 400px);z-index:3;background:#080c1ccc;padding:6px 8px;border-radius:8px;position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);pointer-events:none}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.status{z-index:3;position:absolute;right:16px;top:max(14px,env(safe-area-inset-top,0px));background:#0f1530e6;border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.status b{color:var(--lamp)}
+.viewctl{z-index:3;position:absolute;right:16px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;gap:6px;align-items:center}
+.vbtn{background:#0f1530e6;color:var(--ink);border:1px solid var(--edge);border-radius:8px;min-height:40px;padding:0 12px;font:500 13px Inter,sans-serif;cursor:pointer}
+.vbtn:hover{border-color:var(--lamp)}
+#compass{width:40px;padding:0;display:grid;place-items:center}
+#needle{transition:transform .1s linear}
+.panel{background:var(--panel);border-left:1px solid var(--edge);display:flex;flex-direction:column;height:100%;overflow:hidden}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--edge);padding-top:env(safe-area-inset-top,0px)}
+.tabs button{background:none;border:0;color:var(--mute);font:600 15px Outfit,sans-serif;padding:14px 8px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lamp)}
+.tabs button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.body{overflow-y:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 24px 16px;flex:1}
+.step{font:600 18px/1.2 Outfit,sans-serif;margin:0 0 6px}
+.note{color:var(--mute);font-size:14px;margin:0 0 12px}
+textarea{width:100%;height:150px;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px;font:14px/1.5 Inter,sans-serif;resize:vertical}
+input[type=text]{width:100%;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:11px 12px;font:16px Inter,sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{background:var(--lamp);color:#1a1200;border:0;border-radius:8px;padding:11px 16px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+.chip{background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:999px;padding:7px 12px;font:13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--lamp)}
+.chip.on{border-color:var(--lamp);color:var(--lamp2);background:#ffbf4718}
+.meta{font-size:13px;color:var(--mute)}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:10px 0 4px}
+.bar>div{height:100%;background:var(--lamp);width:0;transition:width .4s}
+.now{background:var(--soft);border:1px solid var(--edge);border-left:3px solid var(--lamp);border-radius:8px;padding:12px;font-size:14px;line-height:1.55}
+.now b{color:var(--lamp2)}
+.now .q{display:block;margin-top:8px;color:var(--mute);font-style:italic}
+.out{background:var(--soft);border:1px solid var(--edge);border-radius:8px;padding:12px;min-height:60px;font-size:16px;line-height:1.6}
+.out .p{color:var(--mute)}
+.out .g{color:var(--lamp2)}
+.out .g:last-child{color:#fff;background:#ffbf4733;border-radius:3px;padding:0 2px}
+.cands{display:grid;gap:5px;margin-top:6px}
+.cand{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px}
+.cand .w{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cand .t{height:10px;background:#0b1130;border-radius:2px;overflow:hidden}
+.cand .t>div{height:100%;background:var(--lamp)}
+.cand .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.cand.win .w{color:#fff;font-weight:600}
+.nbs{display:grid;gap:6px;margin-top:6px}
+.nbs div{font-size:14px}
+.nbs b{color:var(--ink)}
+.nbs span{color:#cfd6f7}
+.warn{border-left:3px solid var(--lamp);padding:6px 10px;background:#ffbf4714;border-radius:0 6px 6px 0;font-size:14px;margin:10px 0}
+label.sl{display:grid;grid-template-columns:auto minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px;margin:12px 0}
+input[type=range]{accent-color:var(--lamp);width:100%}
+h3{font:600 15px Outfit,sans-serif;margin:18px 0 4px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+/* light skin */
+:root[data-skin=clar]{color-scheme:light;--bg:#f3f1eb;--panel:#ffffff;--edge:#dcd7ca;--ink:#1d2233;--mute:#6b6f80;--lamp:#eb9418;--lamp2:#b05a00;--nb:#0f9686;--soft:#f5f3ee}
+[data-skin=clar] .mapwrap{background:radial-gradient(ellipse at 50% 40%,#faf9f5,#e9e6dd 75%)}
+[data-skin=clar] .lbl{color:#4a4f63;text-shadow:0 0 3px #f3f1eb,0 0 6px #f3f1eb}
+[data-skin=clar] .lbl.big{color:#232838}
+[data-skin=clar] .lbl.cand,[data-skin=clar] .glbl.cand{color:#c46200}
+[data-skin=clar] .lbl.here,[data-skin=clar] .glbl.here{color:#1f2a5a}
+[data-skin=clar] .lbl.seen,[data-skin=clar] .glbl.on{color:#8a5a00}
+[data-skin=clar] .lbl.nbr{color:#0b7d70}
+[data-skin=clar] .lbl.nou{color:#2e8a55}
+[data-skin=clar] .lbl.sel{color:#1f2a5a}
+[data-skin=clar] .glbl{color:#6b6f80}
+[data-skin=clar] .glbl.key{color:#c46200}
+[data-skin=clar] .status,[data-skin=clar] .vbtn{background:#ffffffeb}
+[data-skin=clar] .legend{background:#ffffffd9}
+[data-skin=clar] .banner{background:#ffffffeb}
+[data-skin=clar] .banner .g{color:#b05a00}
+[data-skin=clar] .banner .g.new{color:#1d2233;background:#eb941833}
+[data-skin=clar] .banner .gone{color:#b9b6ad!important}
+[data-skin=clar] .banner .dim{color:#c9c5ba}
+[data-skin=clar] .banner .key{color:#c46200}
+[data-skin=clar] .out .g:last-child{color:#1d2233;background:#eb941833}
+[data-skin=clar] .cand .t{background:#ece9e1}
+[data-skin=clar] .cand.win .w{color:#1d2233}
+[data-skin=clar] .btn{color:#1d1200}
+[data-skin=clar] .btn.ghost{color:var(--ink)}
+[data-skin=clar] .chip.on{background:#eb94181f}
+@media(max-width:820px){
+ body{overflow:auto}
+ .app{grid-template-columns:1fr;grid-template-rows:52svh auto;height:auto;min-height:100%}
+ .mapwrap{height:52svh}
+ .panel{border-left:0;border-top:1px solid var(--edge);height:auto;overflow:visible}
+ .tabs{padding-top:0;position:sticky;top:0;background:var(--panel);z-index:2}
+ .body{overflow:visible}
+ .hud p{display:none}
+ .status{top:auto;bottom:10px;left:16px;right:auto}
+ .viewctl{bottom:auto;top:12px}
+ .viewctl #vgen{display:none}
+ .hud h1{font-size:22px;background:color-mix(in srgb,var(--bg) 80%,transparent);display:inline-block;padding:2px 8px;border-radius:6px;margin-left:-8px}
+ .legend{display:none}
+}
+</style>
+
+<div class="app">
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="hud">
+      <h1>La ciutat de nit</h1>
+      <div class="banner" id="banner" hidden></div>
+      <p id="intro">Cada paraula és un edifici. Entrenar és construir la ciutat; preguntar és passejar-hi de nit, cap al carrer més il·luminat.</p>
+    </div>
+    <div class="legend">
+      <span><i style="background:#3a4682"></i>alçada: freqüència de la paraula</span>
+      <span><i style="background:var(--nb)"></i>paraula d'abans</span>
+      <span><i style="background:var(--lamp)"></i>fanals encesos</span>
+      <span><i style="background:var(--lamp2)"></i>recorregut</span>
+    </div>
+    <div class="status" id="status">Carregant…</div>
+    <div class="viewctl">
+      <button id="skin" class="vbtn" type="button" aria-label="Canvia entre l'aspecte fosc i el clar">Clar</button>
+      <button id="compass" class="vbtn" type="button" title="Orienta al nord" aria-label="Orienta al nord"><svg id="needle" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2l4 10h-8z" fill="#ff6b6b"/><path d="M12 22l-4-10h8z" fill="#c9d1f5"/></svg></button>
+      <button id="vgen" class="vbtn" type="button">Vista general</button>
+      <button id="vtop" class="vbtn" type="button">Des de dalt</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button id="tab-obres" role="tab" aria-selected="true">1 · Entrenar</button>
+      <button id="tab-nit" role="tab" aria-selected="false">2 · De nit</button>
+      <button id="tab-ctx" role="tab" aria-selected="false">3 · El context</button>
+    </div>
+    <div class="body">
+      <section id="sec-obres">
+        <p class="step">Les obres: l'entrenament</p>
+        <p class="note">Al principi el model no sap res: totes les paraules són edificis iguals, posats en quadrícula, i no hi ha cap carrer. Cada passada llegeix un tros del text i ajusta els pesos.</p>
+        <p class="meta" style="margin:0 0 4px">Tria els textos amb què s'entrenarà la ciutat:</p>
+        <div class="row" id="themes" style="margin-top:0"></div>
+        <div class="now" id="tnow"></div>
+        <div class="bar"><div id="prog"></div></div>
+        <p class="meta" id="tmeta"></p>
+        <div class="row">
+          <button class="btn" id="pass">Entrena una passada</button>
+          <button class="btn ghost" id="all">Entrena-ho tot</button>
+          <button class="btn ghost" id="restart">Torna a començar</button>
+        </div>
+        <h3>Barris que es formen</h3>
+        <p class="meta" style="margin:0">Les paraules que surten en contextos semblants s'acosten.</p>
+        <div class="nbs" id="nbs"></div>
+        <h3>Continuïtat d'una paraula</h3>
+        <p class="meta" style="margin:0">Un cop entrenat, toca un edifici. S'encenen els carrers cap a les paraules que hi poden venir després (taronja) i es marquen les que hi solen anar abans (turquesa). Toca a fora per esborrar-ho.</p>
+        <div class="now" id="selinfo" style="margin-top:8px;min-height:0"></div>
+        <h3>Afinar la ciutat</h3>
+        <p class="meta" style="margin:0">Quan la ciutat ja està construïda, pots afegir-hi un text nou sense començar de zero. Els carrers que ja hi eren es mantenen, s'eixamplen els que el text nou reforça i surten edificis nous, en verd, als afores. Prova-ho amb la recepta de la paella i després torna a preguntar «per fer la paella cal».</p>
+        <textarea id="fttxt" spellcheck="false" aria-label="Text nou per afinar el model" style="height:110px;margin-top:8px"></textarea>
+        <div class="row"><button class="btn ghost" id="ft" disabled>Afina amb aquest text</button></div>
+        <details>
+          <summary>Textos d'entrenament (hi pots enganxar els teus)</summary>
+          <textarea id="txt" spellcheck="false" aria-label="Textos per entrenar el model"></textarea>
+          <p class="meta" id="wc"></p>
+          <div class="row">
+            <button class="btn ghost" id="usetxt">Fes una ciutat nova amb aquest text</button>
+            <button class="btn ghost" id="reset">Receptes d'exemple</button>
+          </div>
+        </details>
+      </section>
+
+      <section id="sec-ctx" hidden>
+        <p class="step">Exemple guiat: el context mana</p>
+        <p class="note">Una ciutat petita i fixa, preparada per a aquest exemple. Dues preguntes que només canvien en la temporada. El model no mira només l'última paraula: mira tota la frase.</p>
+        <div class="now" id="gnow"></div>
+        <div class="row">
+          <button class="btn" id="gnext">Llegeix la pregunta</button>
+          <button class="btn ghost" id="gswap">Canvia només la temporada</button>
+          <button class="btn ghost" id="grestart">Torna a començar</button>
+        </div>
+        <h3>Sortides candidates</h3>
+        <div class="cands" id="gcands"></div>
+        <p class="illus">Valors il·lustratius, no mesurats. Els clubs són etiquetes de camins candidats: «Real Madrid» poden ser diversos tokens.</p>
+        <ul class="why">
+          <li>Cada paraula de la pregunta encén fanals.</li>
+          <li>Aquí la temporada és la pista que decideix. La resta de la frase és igual en les dues preguntes.</li>
+          <li>La ciutat no canvia: els carrers són els mateixos. El que canvia és quins fanals s'encenen.</li>
+          <li>Cada paraula que diu el model entra al recorregut i encén fanals per al pas següent.</li>
+        </ul>
+      </section>
+
+      <section id="sec-nit" hidden>
+        <p class="step">De nit: la inferència</p>
+        <p class="note">La ciutat ja no canvia. Escriu l'inici d'una frase i avança pas a pas: primer s'encenen els fanals, després el model tria el carrer.</p>
+        <form id="f"><input type="text" id="prompt" value="per fer la paella cal" aria-label="Inici de la frase" autocomplete="off"></form>
+        <div class="row" id="presets"></div>
+        <div class="now" id="inow"></div>
+        <div class="row">
+          <button class="btn" id="next">Encén els fanals</button>
+          <button class="btn ghost" id="auto">Automàtic</button>
+          <button class="btn ghost" id="again">Reinicia la frase</button>
+        </div>
+        <div class="row" id="llarg" style="align-items:center">
+          <span style="font-size:14px">Llargada</span>
+          <button class="chip" type="button" data-v="1">1</button>
+          <button class="chip on" type="button" data-v="3">3 frases</button>
+          <button class="chip" type="button" data-v="6">6</button>
+        </div>
+        <div class="row" id="mems" style="align-items:center">
+          <span style="font-size:14px">Memòria</span>
+          <button class="chip" type="button" data-v="5">5</button>
+          <button class="chip" type="button" data-v="10">10</button>
+          <button class="chip" type="button" data-v="25">25</button>
+          <button class="chip on" type="button" data-v="50">50 paraules</button>
+          <input type="hidden" id="win" value="50">
+        </div>
+        <p class="meta" style="margin-top:-4px">Finestra de context: quantes paraules recorda el model. Les més antigues s'apaguen i ja no compten. Amb més memòria, el model no perd el fil de la recepta.</p>
+        <label class="sl" for="temp">Temperatura <input type="range" id="temp" min="0.2" max="1.6" step="0.1" value="0.7"><b id="tv">0.7</b></label>
+        <p class="meta" style="margin-top:-8px">Baixa: sempre el carrer més brillant. Alta: de vegades se'n va per un altre.</p>
+        <div id="warn"></div>
+        <h3>El que escriu</h3>
+        <div class="out" id="out"></div>
+        <h3>Carrers il·luminats</h3>
+        <p class="meta" style="margin:0">Probabilitat de cada paraula de ser la següent. Els edificis candidats creixen igual.</p>
+        <div class="cands" id="cands"></div>
+        <h3>Dues ciutats, la mateixa pregunta</h3>
+        <p class="meta" style="margin:0">Una segona ciutat entrenada amb consells d'hort. Amb les receptes comparteix paraules (tomàquets, ceba, all, aigua), però no els carrers: cada ciutat respon amb el que ha llegit.</p>
+        <div class="row">
+          <button class="chip" type="button" id="cityA">Mapa: ciutat de les receptes</button>
+          <button class="chip" type="button" id="cityB">Mapa: ciutat de l'hort</button>
+        </div>
+        <div class="row"><button class="btn ghost" id="cmp">Fes la pregunta a totes dues</button></div>
+        <div class="cmp" id="cmpout"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const RECEPTES = `Per fer la truita de patates cal pelar les patates i tallar-les a làmines fines. Es fregeixen les patates a foc lent amb oli d'oliva i una ceba tallada. Es baten els ous amb sal. Es barregen les patates amb els ous i es cou la truita a la paella per les dues bandes.
+
+Per fer el pa amb tomàquet cal pa de pagès, tomàquets madurs, oli d'oliva i sal. Es torra el pa, es frega el tomàquet sobre el pa, s'hi tira un raig d'oli d'oliva i una mica de sal.
+
+Per fer l'allioli cal all, oli d'oliva i sal. Es pica l'all al morter amb la sal i s'hi tira l'oli a poc a poc, sense parar de remenar, fins que queda una salsa espessa.
+
+Per fer l'escalivada cal albergínies, pebrots vermells i ceba. Es couen les verdures al forn o a la brasa fins que són ben toves. Es pelen, es tallen a tires i s'amaneixen amb oli d'oliva i sal.
+
+Per fer la samfaina cal ceba, pebrot vermell, pebrot verd, albergínia, carbassó i tomàquet. Es talla tot a daus. Es sofregeix la ceba amb oli d'oliva a foc lent, després s'hi afegeixen els pebrots, l'albergínia i el carbassó, i al final el tomàquet. Es cou a foc lent fins que queda tot ben confitat.
+
+Per fer el sofregit cal ceba, tomàquet, oli d'oliva i sal. Es talla la ceba ben petita i es cou a foc lent amb l'oli fins que està daurada. Després s'hi afegeix el tomàquet ratllat i es deixa coure fins que queda fosc i dolç. El sofregit és la base de molts plats catalans.
+
+Per fer l'arròs a la cassola cal arròs, costella de porc, botifarra, pebrot, tomàquet, all i brou. Es dauren la carn i la botifarra a la cassola amb oli d'oliva. Es fa un sofregit amb el pebrot, el tomàquet i l'all. S'hi afegeix l'arròs, es remena i s'hi tira el brou calent. Es cou l'arròs uns divuit minuts i es deixa reposar.
+
+Per fer l'arròs negre cal arròs, sípia, tinta de sípia, ceba, tomàquet, all i brou de peix. Es sofregeix la sípia tallada a daus amb la ceba i l'all. S'hi afegeix el tomàquet i després l'arròs. S'hi tira el brou de peix calent amb la tinta. Es cou l'arròs uns divuit minuts i se serveix amb allioli.
+
+Per fer la fideuà cal fideus, gambes, sípia, musclos, tomàquet, all i brou de peix. Es dauren els fideus a la paella amb oli d'oliva. Es fa un sofregit amb la sípia, el tomàquet i l'all. S'hi afegeixen els fideus i el brou de peix calent. Es posen les gambes i els musclos a sobre i es cou fins que els fideus s'aixequen. Se serveix amb allioli.
+
+Per fer l'escudella cal pilota, cansalada, os de pernil, pollastre, cigrons, patates, col, pastanaga i galets. Es posa la carn a l'olla amb aigua freda i es cou a foc lent durant hores. S'hi afegeixen les verdures i els cigrons. Es cola el brou i s'hi couen els galets. Primer se serveix la sopa i després la carn d'olla.
+
+Per fer les mongetes amb botifarra cal botifarra, mongetes cuites, all i julivert. Es cou la botifarra a la paella o a la brasa. Es saltegen les mongetes a la paella amb oli d'oliva, all i julivert. Se serveix la botifarra amb les mongetes al costat.
+
+Per fer el pollastre amb samfaina cal pollastre, ceba, pebrot, albergínia, carbassó i tomàquet. Es dauren les peces de pollastre a la cassola amb oli d'oliva. Es treu el pollastre i es fa la samfaina a la mateixa cassola. Es torna a posar el pollastre i es cou tot junt a foc lent.
+
+Per fer el bacallà a la llauna cal bacallà dessalat, farina, all, pebre vermell, vi blanc i oli d'oliva. S'enfarina el bacallà i es fregeix a la paella. Es posa a la llauna, s'hi tira l'oli amb l'all i el pebre vermell, i un raig de vi blanc. Es cou al forn uns deu minuts.
+
+Per fer els calçots cal calçots i salsa romesco. Es couen els calçots a la brasa fins que són ben negres per fora. S'emboliquen amb paper de diari perquè acabin de coure. Es pelen amb la mà i es mullen a la salsa romesco.
+
+Per fer la salsa romesco cal tomàquets, all, nyores, avellanes, ametlles, pa, vinagre i oli d'oliva. Es couen els tomàquets i l'all al forn. Es pica tot al morter amb les avellanes, les ametlles i el pa torrat. S'hi tira l'oli d'oliva a poc a poc i una mica de vinagre.
+
+Per fer els canelons cal carn de porc, carn de vedella, pollastre, ceba, pasta de canelons, beixamel i formatge ratllat. Es cou la carn a la cassola amb la ceba a foc lent. Es pica la carn i es farceix la pasta. Es posen els canelons a la safata, es cobreixen amb beixamel i formatge ratllat i es gratinen al forn.
+
+Per fer la crema catalana cal llet, ous, sucre, midó de blat de moro, pell de llimona i canyella. Es bull la llet amb la pell de llimona i la canyella. Es baten els rovells dels ous amb el sucre i el midó. Es barreja tot i es cou a foc lent sense parar de remenar fins que la crema s'espesseix. Es posa en cassoles de fang i, abans de servir, es crema el sucre de sobre.
+
+Per fer els panellets cal ametlla mòlta, sucre, patata bullida, ou i pinyons. Es barreja l'ametlla amb el sucre i la patata. Es fan boletes, es pinten amb ou i es cobreixen de pinyons. Es couen al forn uns minuts fins que estan daurats.
+
+Per fer la coca de recapte cal massa de pa, escalivada, sardines o arengades i oli d'oliva. S'estira la massa a la safata. S'hi posen les tires d'escalivada i les sardines a sobre. Es cou al forn fins que la massa està cruixent.
+
+Per fer la sopa d'all cal pa sec, all, pebre vermell, ou i aigua. Es fregeix l'all a l'olla amb oli d'oliva. S'hi afegeix el pa tallat i el pebre vermell. S'hi tira l'aigua calenta i es cou a foc lent. Al final s'hi posa un ou i es remena.`;
+
+const PRESETS = ["per fer la paella cal","per fer la crema catalana cal","es cou l'arròs","per fer un pastís de xocolata cal","es sofregeix la ceba","els tomàquets","la ceba es"];
+const AFINAR = `Per fer la paella cal arròs, pollastre, conill, mongeta verda, garrofó, tomàquet, pebre vermell, safrà, oli d'oliva i aigua. Es dauren el pollastre i el conill a la paella amb oli d'oliva. S'hi afegeix la mongeta verda i el garrofó. Es fa un sofregit amb el tomàquet ratllat i el pebre vermell. S'hi tira l'aigua i el safrà i es cou uns minuts. S'hi afegeix l'arròs i es cou uns divuit minuts sense remenar. Es deixa reposar la paella uns minuts abans de servir.`;
+const HORT = `Per fer un hort cal terra bona, aigua i sol. Es prepara la terra amb fems i es cava a fons. Els tomàquets necessiten molt de sol i aigua cada dos dies. Es planten els tomàquets a la primavera i es lliguen a una canya perquè creixin drets. La ceba es planta a la tardor i es cull a l'estiu, quan les fulles s'assequen. L'all es planta a l'hivern, gra a gra, i es cull al juny. Els pebrots volen calor i poca aigua; es planten després dels tomàquets. Les mongetes s'enfilen per les canyes i es cullen tendres. L'enciam es sembra tot l'any a l'ombra. Cal regar a primera hora del matí o al vespre, mai al migdia. Les males herbes es treuen a mà cada setmana. Els cargols es mengen les fulles de l'enciam després de la pluja. Per fer planter cal llavors, terra fina i un lloc calent. Les llavors de tomàquet es guarden dels tomàquets més madurs. La carbassa ocupa molt de lloc i necessita molta aigua. Les albergínies es planten amb els pebrots i volen el mateix sol. Es fa la collita al matí, quan la verdura és fresca. Cal deixar reposar la terra a l'hivern amb fems i palla. Les flors atreuen les abelles i ajuden a fer fruit els tomàquets i les carbasses. Els tomàquets madurs es cullen vermells i s'han de menjar aviat. La ceba i l'all es guarden en un lloc sec. Els tomàquets necessiten una canya i molt de sol. La ceba es cull quan les fulles s'assequen.`;
+const ESPORTS = `El futbol es juga amb dos equips d'onze jugadors. Cada equip intenta marcar gols a la porteria contrària. El porter és l'únic jugador que pot tocar la pilota amb les mans dins l'àrea. Un partit de futbol dura noranta minuts, dividits en dues parts de quaranta-cinc minuts. L'àrbitre xiula les faltes i pot mostrar la targeta groga o la targeta vermella. Hi ha fora de joc quan un davanter rep la pilota per darrere de l'últim defensa. El penal es llança des d'onze metres de la porteria. Els defenses protegeixen la porteria i els davanters busquen el gol. El migcampista reparteix la pilota entre la defensa i l'atac. La lliga de futbol es guanya sumant punts: tres punts per victòria i un punt per empat. El córner es llança des de la cantonada del camp. Els jugadors de futbol xuten la pilota amb el peu i la passen als companys.
+
+El bàsquet es juga amb dos equips de cinc jugadors. L'objectiu del bàsquet és ficar la pilota a la cistella contrària. Una cistella des de dins de la línia de tres punts val dos punts, i des de fora val tres punts. Un tir lliure val un punt. El base organitza el joc i passa la pilota als companys. El pivot juga a prop de la cistella i agafa rebots. Un partit de bàsquet té quatre quarts de deu minuts. El rellotge de possessió obliga a tirar abans de vint-i-quatre segons. Els jugadors de bàsquet no poden caminar amb la pilota sense botar-la. Un tap es fa quan un defensa atura el tir d'un rival. L'esmaixada és una cistella feta amb la pilota a les mans per sobre de l'anella.
+
+La natació es practica a la piscina. Els nedadors competeixen en quatre estils: crol, esquena, braça i papallona. El crol és l'estil més ràpid. A l'esquena es neda mirant amunt. La braça és l'estil més lent i el més antic. La papallona demana molta força als braços i a l'esquena. Les piscines olímpiques fan cinquanta metres de llarg. Els nedadors fan la sortida des del pòdium i el viratge a la paret de la piscina. En els relleus, quatre nedadors de l'equip neden un darrere l'altre. Els nedadors fan servir ulleres i casquet per nedar més ràpid.
+
+El ciclisme es practica amb bicicleta a la carretera, a la muntanya o a la pista. El Tour de França és la cursa ciclista més famosa i dura tres setmanes. Els ciclistes pugen ports de muntanya i baixen a gran velocitat. El líder de la general porta el mallot groc. Els gregaris treballen per protegir el líder de l'equip. El pilot és el grup gran de ciclistes que rodolen junts. Una escapada és un grup petit de ciclistes que s'avancen al pilot. A l'esprint final, els ciclistes més ràpids es disputen la victòria de l'etapa. En una contrarellotge, cada ciclista corre sol contra el rellotge. Els ciclistes canvien de marxa a les pujades.
+
+L'atletisme inclou curses, salts i llançaments. Els cent metres llisos són la cursa de velocitat més curta. La marató fa quaranta-dos quilòmetres i cent noranta-cinc metres. Els corredors de fons necessiten resistència i els velocistes necessiten força. En el salt de llargada, l'atleta corre i salta des d'una fusta cap a la sorra. En el salt d'alçada, l'atleta salta per sobre d'un llistó. En el salt de perxa, l'atleta fa servir una perxa per elevar-se. En el llançament de pes, l'atleta llança una bola de metall. Les curses es fan en una pista de quatre-cents metres. Els atletes surten dels tacs quan sona el tret de sortida.
+
+El tennis es juga amb una raqueta i una pilota petita. Els jugadors de tennis s'enfronten a banda i banda de la xarxa. El servei comença cada punt. Un joc de tennis es guanya amb quatre punts: quinze, trenta, quaranta i joc. Sis jocs fan un set. Els grans torneigs de tennis són Wimbledon, Roland Garros, l'Open d'Austràlia i l'Open dels Estats Units. Wimbledon es juga sobre herba i Roland Garros sobre terra batuda. El revés i el dret són els cops bàsics del tennis. La volea es fa a prop de la xarxa abans que la pilota boti.
+
+Tots els esportistes entrenen cada dia per millorar. Els entrenadors preparen els entrenaments i la tàctica de l'equip. Abans de competir, els esportistes escalfen els músculs. Després de l'esforç, cal estirar i descansar. Els esportistes mengen bé i dormen moltes hores per recuperar-se. Els Jocs Olímpics se celebren cada quatre anys i reuneixen esportistes de tot el món. Els guanyadors pugen al podi i reben una medalla d'or, de plata o de bronze.
+
+El porter de futbol para els xuts i surt a buscar la pilota. Els davanters de futbol xuten a porteria i celebren el gol amb els companys. Un equip de futbol pot fer cinc canvis durant el partit. Si el partit acaba en empat, de vegades hi ha pròrroga i penals. El camp de futbol té gespa i dues porteries. Els aficionats animen l'equip a l'estadi.
+
+Els jugadors de bàsquet salten molt per agafar rebots. El base de bàsquet bota la pilota i dirigeix l'atac. Un equip de bàsquet pot demanar temps mort per parlar amb l'entrenador. La pista de bàsquet té dues cistelles i una línia de tres punts. Els jugadors de bàsquet fan passades ràpides per trobar un company sol a prop de la cistella.
+
+Els nedadors entrenen a la piscina cada matí. El nedador més ràpid toca la paret primer. A la natació, cada nedador neda pel seu carrer de la piscina. Els nedadors respiren de costat quan neden crol.
+
+Els ciclistes porten casc i mallot. Els ciclistes de l'equip roden junts per estalviar forces. A les etapes de muntanya, els escaladors ataquen a les pujades. A les etapes planes, els esprintadors guanyen a l'esprint final.
+
+Els atletes corren per la pista i salten a la sorra. El velocista surt dels tacs i corre els cent metres. El corredor de marató corre durant més de dues hores. Els atletes de salt de perxa salten més de cinc metres.
+
+Els jugadors de tennis serveixen des del fons de la pista. Un jugador de tennis guanya el partit quan guanya els sets. A Wimbledon els jugadors de tennis vesteixen de blanc. El jugador de tennis colpeja la pilota amb el dret i amb el revés.`;
+
+const ESPAI = `El Sol és una estrella. El Sol produeix llum i calor gràcies a la fusió nuclear. Al voltant del Sol giren vuit planetes. Els planetes rocosos són Mercuri, Venus, la Terra i Mart. Els planetes gegants són Júpiter, Saturn, Urà i Neptú. Mercuri és el planeta més petit i el més proper al Sol. Venus és el planeta més calent, perquè la seva atmosfera densa atrapa la calor. La Terra és l'únic planeta on sabem que hi ha vida. La Terra té aigua líquida, una atmosfera amb oxigen i un satèl·lit, la Lluna. Mart és el planeta vermell, perquè la seva superfície té òxid de ferro. Mart té dos satèl·lits petits, Fobos i Deimos. A Mart hi ha el volcà més alt del sistema solar, l'Olympus Mons. Els planetes rocosos tenen una superfície sòlida de roca i metall.
+
+Júpiter és el planeta més gran del sistema solar. Júpiter és un gegant gasós format sobretot per hidrogen i heli. La Gran Taca Vermella de Júpiter és una tempesta més gran que la Terra. Júpiter té molts satèl·lits, com Io, Europa, Ganimedes i Cal·listo. Saturn és famós pels seus anells de gel i roca. Saturn és el planeta menys dens. Tità, el satèl·lit més gran de Saturn, té una atmosfera espessa. Urà gira de costat, amb l'eix gairebé ajagut. Neptú és el planeta més llunyà i té els vents més forts del sistema solar. Urà i Neptú són gegants de gel. Els planetes gegants no tenen una superfície sòlida.
+
+La Lluna gira al voltant de la Terra en uns vint-i-set dies. La Lluna té fases: lluna nova, quart creixent, lluna plena i quart minvant. Un eclipsi de Sol passa quan la Lluna es posa entre el Sol i la Terra. Un eclipsi de Lluna passa quan la Terra es posa entre el Sol i la Lluna. Les marees del mar depenen de la gravetat de la Lluna. La Lluna sempre ens mostra la mateixa cara. La superfície de la Lluna està plena de cràters.
+
+Entre Mart i Júpiter hi ha el cinturó d'asteroides. Els asteroides són roques que giren al voltant del Sol. Els cometes són boles de gel i pols que formen una cua quan s'acosten al Sol. Els meteorits són roques de l'espai que cauen a la Terra. Els estels fugaços són petites roques que es cremen a l'atmosfera. Més enllà de Neptú hi ha Plutó, que és un planeta nan. Més enllà de Plutó hi ha milers de cossos de gel.
+
+Les estrelles són boles de gas molt calent que fan llum. La llum de les estrelles triga anys a arribar a la Terra. Una galàxia és un grup immens d'estrelles, gas i pols. La nostra galàxia es diu la Via Làctia. Les constel·lacions són grups d'estrelles que formen figures al cel. Una estrella gran acaba la vida com una supernova. Un forat negre té una gravetat tan forta que ni la llum en pot sortir. Les estrelles neixen dins de núvols de gas i pols. L'univers té milers de milions de galàxies.
+
+L'exploració de l'espai va començar amb el satèl·lit Sputnik, l'any mil nou-cents cinquanta-set. Iuri Gagarin va ser el primer ésser humà a l'espai. Neil Armstrong va ser el primer astronauta a trepitjar la Lluna, l'any mil nou-cents seixanta-nou, amb la missió Apollo onze. Els astronautes viuen a l'Estació Espacial Internacional, que gira al voltant de la Terra. Els coets fan servir motors potents per vèncer la gravetat de la Terra. Els robots exploradors, com el Perseverance, estudien el terra de Mart. Els telescopis espacials, com el James Webb, observen galàxies molt llunyanes. Les sondes Voyager han arribat més enllà del vent del Sol. Els astronautes fan exercici cada dia perquè a l'espai els músculs s'afebleixen.
+
+Els planetes giren al voltant del Sol en òrbites. Un any és el temps que triga un planeta a fer una volta al Sol. Un dia és el temps que triga un planeta a girar sobre si mateix. La Terra triga un any a fer una volta al Sol i un dia a girar sobre si mateixa. Mercuri fa una volta al Sol en només vuitanta-vuit dies. Neptú triga més de cent seixanta anys a fer una volta al Sol.
+
+Júpiter i Saturn són gegants gasosos amb molts satèl·lits. Europa, un satèl·lit de Júpiter, té un oceà d'aigua sota el gel. Els anells de Saturn estan fets de trossos de gel i roca. Saturn té més satèl·lits que cap altre planeta.
+
+Mart és un planeta fred i sec. A Mart hi ha pols vermella, volcans i canyons. Els robots exploradors busquen rastres d'aigua antiga a Mart. Mart té casquets de gel als pols.
+
+Les estrelles tenen colors diferents segons la temperatura: les estrelles blaves són més calentes i les estrelles vermelles són més fredes. El Sol és una estrella groga de mida mitjana. Les estrelles més grans viuen menys temps. Els astrònoms observen les estrelles amb telescopis.
+
+Els astronautes s'entrenen molts anys abans d'anar a l'espai. A l'espai els astronautes suren perquè no noten el pes. Els coets porten satèl·lits a l'espai. Els satèl·lits artificials serveixen per a les comunicacions, per orientar-se i per preveure el temps. Els astronautes tornen a la Terra amb una càpsula.`;
+
+const NATURA = `El mar Mediterrani banya la costa catalana. A la costa hi ha platges de sorra i cales de roca. Al mar hi viuen peixos com la sardina, el seitó, el lluç i el llobarro. La posidònia és una planta marina que forma praderies sota l'aigua i protegeix les platges. Les meduses arriben a la costa a l'estiu amb els corrents. Els pops s'amaguen entre les roques del fons del mar. Els eriçons de mar tenen punxes i viuen a les roques. Els dofins neden en grups lluny de la costa. Les tortugues marines ponen els ous a la sorra de la platja. Els pescadors surten amb la barca de matinada i tornen al port amb el peix. Les gavines volen sobre el port i segueixen les barques de pesca.
+
+El bosc mediterrani té alzines, pins i suros. L'alzina és un arbre de fulla perenne que aguanta la sequera. El suro s'obté de l'escorça de l'alzina surera. Al sotabosc creixen el romaní, la farigola, l'estepa i el llentiscle. El senglar busca menjar a la nit i remena la terra del bosc. La guineu caça conills i ratolins al bosc. L'esquirol menja pinyons i avellanes. A la tardor, al bosc surten bolets com el rovelló i el cep. Els incendis forestals són un gran perill per al bosc a l'estiu. Els pins fan pinyes i els esquirols en mengen els pinyons.
+
+Els Pirineus són l'alta muntanya de Catalunya. La Pica d'Estats és el cim més alt de Catalunya. A l'alta muntanya hi ha avets, pins negres i prats alpins. A l'hivern la neu cobreix els cims i les pistes d'esquí. L'isard salta per les roques de l'alta muntanya. La marmota dorm tot l'hivern en un cau sota terra. El trencalòs és un voltor que menja ossos. L'os bru ha tornat als Pirineus. Els estanys d'alta muntanya tenen l'aigua molt freda i neta. Els excursionistes pugen als cims per camins marcats i dormen als refugis de muntanya.
+
+Els rius neixen a la muntanya i baixen fins al mar. L'Ebre és el riu més llarg que passa per Catalunya. A la desembocadura de l'Ebre hi ha el delta, amb arrossars i llacunes. Als aiguamolls del delta hi viuen flamencs, ànecs i bernats pescaires. La llúdriga neda als rius nets i menja peixos. La truita viu a l'aigua freda dels rius de muntanya. Les granotes canten a la primavera a les basses. Els rius porten aigua dolça i sediments fins al mar.
+
+Els ocells migratoris passen per Catalunya a la primavera i a la tardor. L'oreneta arriba a la primavera i fa el niu a les teulades. La cigonya fa el niu a dalt dels campanars. L'àguila daurada caça a les muntanyes. El pit-roig canta als jardins a l'hivern. El mussol caça ratolins de nit. Els ocells fan el niu a la primavera i hi ponen els ous.
+
+La primavera és l'estació de les flors i dels nius. A l'estiu fa calor i plou poc. A la tardor cauen les fulles dels arbres caducs i surten els bolets. A l'hivern neva a la muntanya i fa fred. Molts animals dormen a l'hivern i es desperten a la primavera.
+
+Al mar hi ha peixos blaus, com la sardina i el seitó, i peixos blancs, com el lluç. Les sardines neden en grans bancs prop de la superfície del mar. Els pops canvien de color per amagar-se entre les roques. Els crancs caminen de costat per les roques de la platja. A les cales de roca hi viuen eriçons, estrelles de mar i anemones. La posidònia dona oxigen al mar i refugi als peixos.
+
+Al bosc mediterrani hi ha arbres que no perden la fulla a l'hivern. Les alzines fan glans que mengen els senglars i els esquirols. El pi blanc creix a prop de la costa i el pi negre a l'alta muntanya. Al bosc hi viuen ocells com el picot, que fa forats als troncs dels arbres. Les abelles fan mel amb les flors del romaní i de la farigola.
+
+A l'alta muntanya fa fred i neva molts mesos. Els prats d'alta muntanya s'omplen de flors a l'estiu. Les vaques i els cavalls pasturen als prats d'alta muntanya a l'estiu. L'isard i la marmota viuen a l'alta muntanya. Els excursionistes porten roba d'abric perquè a la muntanya el temps canvia de pressa.
+
+Els rius de muntanya baixen amb força quan es fon la neu a la primavera. Al delta de l'Ebre es cultiva l'arròs als arrossars. Els flamencs del delta són rosats perquè mengen petits crustacis. Als rius hi ha salzes i pollancres a la vora de l'aigua.
+
+Els ocells marins, com la gavina i el corb marí, pesquen al mar. Els ocells de bosc, com el picot i el pit-roig, viuen entre els arbres. Els ocells de muntanya, com l'àguila daurada i el trencalòs, volen alt sobre els cims. Els ocells migratoris viatgen milers de quilòmetres cada any.`;
+
+const AF_ESPORTS = `L'handbol es juga amb dos equips de set jugadors. Els jugadors d'handbol passen la pilota amb les mans i intenten marcar gols a la porteria contrària. El porter d'handbol defensa la porteria dins de l'àrea. Un partit d'handbol té dues parts de trenta minuts. Els jugadors d'handbol poden fer tres passos amb la pilota a les mans.`;
+const AF_ESPAI = `Els exoplanetes són planetes que giren al voltant d'altres estrelles. Els telescopis descobreixen els exoplanetes quan la llum de l'estrella baixa una mica. Alguns exoplanetes són gegants gasosos com Júpiter i altres són rocosos com la Terra. Els astrònoms busquen exoplanetes amb aigua líquida on podria haver-hi vida.`;
+const AF_NATURA = `Les illes Medes són a prop de la costa de l'Estartit. Al fons del mar de les Medes hi viuen meros, pops i corall vermell. La pesca està prohibida a les illes Medes per protegir els peixos. Els submarinistes baixen al fons del mar per veure els meros i el corall.`;
+
+const RECEPTES_GRAN = `Per fer l'amanida catalana cal enciam, tomàquet, ceba, olives, ou dur, espàrrecs i embotits com el fuet, la botifarra negra i el pernil. Es renta l'enciam i es talla a trossos. Es talla el tomàquet a grills i la ceba a rodelles fines. Es couen els ous durant deu minuts, es pelen i es tallen a quarts. Es posa l'enciam a la plata i a sobre s'hi posen el tomàquet, la ceba, els ous, els espàrrecs i les olives. Al voltant s'hi posen les rodanxes d'embotit. S'amaneix amb oli d'oliva, vinagre i sal just abans de servir.
+
+Per fer l'esqueixada cal bacallà dessalat, tomàquet, ceba, pebrot verd, olives negres, oli d'oliva i vinagre. S'esqueixa el bacallà amb les mans, a tires fines, sense coure'l. Es talla el tomàquet a daus i es treuen les llavors. Es talla la ceba i el pebrot verd ben petits. Es barreja el bacallà amb el tomàquet, la ceba i el pebrot en un bol. S'hi afegeixen les olives negres. S'amaneix amb oli d'oliva i una mica de vinagre. Es deixa reposar a la nevera mitja hora i se serveix fresca.
+
+Per fer el xató cal escarola, bacallà dessalat, tonyina, anxoves, olives i salsa de xató. La salsa de xató es fa amb nyores, ametlles, avellanes, all, pa torrat, vinagre i oli d'oliva. Es remullen les nyores amb aigua calenta i se'n raspa la carn. Es piquen al morter els fruits secs torrats amb l'all, la carn de les nyores i el pa. S'hi tira l'oli a poc a poc i una mica de vinagre fins que queda una salsa espessa. Es renta l'escarola i es talla. Es barreja l'escarola amb el bacallà, la tonyina, les anxoves i les olives, i s'amaneix amb la salsa de xató.
+
+Per fer l'empedrat cal mongetes blanques cuites, bacallà dessalat, tomàquet, ceba, pebrot verd, olives negres i oli d'oliva. S'esqueixa el bacallà a tires fines. Es talla el tomàquet, la ceba i el pebrot a daus petits. Es renten les mongetes cuites amb aigua freda i s'escorren. Es barreja tot en un bol amb les olives. S'amaneix amb oli d'oliva, vinagre i sal. Es deixa reposar una estona perquè agafi gust i se serveix fred a l'estiu.
+
+Per fer l'escalivada cal albergínies, pebrots vermells, ceba i tomàquet. Es renten les verdures i es posen senceres a la safata del forn. Es couen al forn ben calent durant una hora, girant-les de tant en tant, fins que són ben toves. També es poden coure a la brasa. Es deixen refredar tapades perquè es pelin millor. Es pelen, es treuen les llavors dels pebrots i es tallen a tires. S'amaneixen amb oli d'oliva, sal i una mica d'all picat. L'escalivada se serveix sola, amb pa torrat o amb anxoves.
+
+Per fer la samfaina cal ceba, pebrot vermell, pebrot verd, albergínia, carbassó, tomàquet i oli d'oliva. Es talla tot a daus petits. Es sofregeix la ceba amb oli d'oliva a foc lent fins que és transparent. S'hi afegeixen els pebrots i es couen deu minuts. Després s'hi afegeixen l'albergínia i el carbassó. Al final s'hi posa el tomàquet ratllat i una mica de sal. Es cou tot a foc lent durant una hora, remenant de tant en tant, fins que la samfaina queda ben confitada. La samfaina acompanya el bacallà, el pollastre i els ous ferrats.
+
+Per fer el tomàquet de penjar amb pa cal pa de pagès, tomàquets de penjar, all, oli d'oliva i sal. Es torra el pa a la brasa o a la torradora. Es frega l'all pelat sobre el pa calent. Es parteix el tomàquet per la meitat i es frega sobre el pa fins que queda vermell. S'hi tira un raig d'oli d'oliva i una mica de sal. El pa amb tomàquet acompanya el pernil, el formatge, l'embotit i la truita.
+
+Per fer la sopa de ceba cal ceba, mantega, farina, brou de carn, pa sec i formatge ratllat. Es talla la ceba a rodelles fines. Es fon la mantega a l'olla i s'hi cou la ceba a foc lent durant mitja hora, fins que és daurada i dolça. S'hi tira una cullerada de farina i es remena. S'hi afegeix el brou calent i es cou vint minuts. Es posa la sopa en cassoles de fang, a sobre s'hi posa una llesca de pa i formatge ratllat. Es gratina al forn fins que el formatge és daurat.
+
+Per fer la sopa d'all cal pa sec, all, pebre vermell, ou, aigua i oli d'oliva. Es pelen els alls i es tallen a làmines. Es fregeixen els alls a l'olla amb oli d'oliva fins que són daurats. S'hi afegeix el pa sec tallat a llesques fines i es remena. S'hi posa el pebre vermell, amb compte que no es cremi. S'hi tira l'aigua calenta i es cou a foc lent vint minuts. Al final s'hi afegeix un ou batut i es remena. La sopa d'all se serveix ben calenta a l'hivern.
+
+Per fer la crema de carbassa cal carbassa, ceba, patata, porro, brou de verdures, oli d'oliva i sal. Es pela la carbassa i es talla a daus. Es talla la ceba, la patata i el porro. Es sofregeixen la ceba i el porro a l'olla amb oli d'oliva. S'hi afegeixen la carbassa i la patata i es remenen. S'hi tira el brou de verdures i es cou vint-i-cinc minuts. Es tritura tot fins que queda una crema fina. Es rectifica de sal i se serveix amb un raig d'oli d'oliva i pa torrat.
+
+Per fer la crema de carbassó cal carbassó, ceba, patata, formatge fresc, brou de verdures, oli d'oliva i sal. Es renta el carbassó i es talla a daus, sense pelar-lo. Es talla la ceba i la patata. Es sofregeix la ceba amb oli d'oliva. S'hi afegeixen el carbassó i la patata. S'hi tira el brou i es cou vint minuts. S'hi afegeix el formatge fresc i es tritura tot. La crema de carbassó es pot menjar calenta a l'hivern o freda a l'estiu.
+
+Per fer el gaspatxo cal tomàquets madurs, cogombre, pebrot verd, ceba, all, pa sec, oli d'oliva, vinagre i sal. Es remulla el pa amb aigua. Es tallen els tomàquets, el cogombre, el pebrot, la ceba i l'all a trossos. Es tritura tot amb el pa, l'oli d'oliva, el vinagre i la sal. Es passa per un colador perquè quedi fi. Es posa a la nevera fins que és ben fred. El gaspatxo se serveix a l'estiu amb daus de cogombre, de pebrot i de pa torrat.
+
+Per fer el brou de carn cal os de pernil, ossos de vedella, carcassa de pollastre, cansalada, pastanaga, porro, api, nap i aigua. Es posa la carn i els ossos a l'olla amb aigua freda. Es posa a bullir i es treu l'escuma que surt a sobre. S'hi afegeixen les verdures netes i senceres. Es cou a foc lent durant tres hores. Es cola el brou i es deixa refredar. El brou de carn serveix per fer sopes, arrossos, cremes i l'escudella.
+
+Per fer el brou de peix cal caps i espines de peix, cranc, ceba, tomàquet, porro, all, julivert i aigua. Es renten bé els caps i les espines de peix. Es sofregeix la ceba, el porro i l'all a l'olla amb oli d'oliva. S'hi afegeixen el tomàquet i el cranc i es couen cinc minuts. S'hi posen els caps i les espines de peix i s'hi tira l'aigua freda. Es cou a foc lent trenta minuts i es treu l'escuma. Es cola el brou de peix. El brou de peix serveix per fer arrossos, fideus i sopes de peix.
+
+Per fer l'escudella i carn d'olla cal pilota, cansalada, os de pernil, gallina, vedella, botifarra blanca, botifarra negra, cigrons, patates, col, pastanaga, api i galets. La pilota es fa amb carn picada, ou, all, julivert i pa remullat amb llet. Es posa la carn i els ossos a l'olla amb aigua freda i es cou a foc lent dues hores. S'hi afegeixen els cigrons remullats i les verdures. Mitja hora abans d'acabar s'hi posen la pilota i les botifarres. Es cola el brou i s'hi couen els galets. Primer se serveix la sopa de galets i després la carn d'olla amb les verdures.
+
+Per fer la truita de patates cal patates, ous, ceba, oli d'oliva i sal. Es pelen les patates i es tallen a làmines fines. Es talla la ceba a tires. Es fregeixen les patates i la ceba a la paella amb molt d'oli d'oliva a foc lent, fins que són toves. S'escorren les patates de l'oli. Es baten els ous amb sal en un bol. Es barregen les patates amb els ous i es deixa reposar cinc minuts. Es cou la truita a la paella amb una mica d'oli. Es gira la truita amb un plat i es cou per l'altra banda.
+
+Per fer la truita d'espinacs cal espinacs, ous, all, oli d'oliva i sal. Es renten els espinacs i es couen dos minuts amb aigua bullint. S'escorren bé i es trinxen. Es fregeix l'all a la paella amb oli d'oliva. S'hi afegeixen els espinacs i se saltegen. Es baten els ous amb sal i s'hi barregen els espinacs. Es cou la truita a la paella per les dues bandes. La truita d'espinacs es pot fer també amb panses i pinyons.
+
+Per fer la truita de mongetes cal mongetes blanques cuites, ous, all, julivert, oli d'oliva i sal. Se saltegen les mongetes a la paella amb oli d'oliva i all fins que són una mica daurades. Es baten els ous amb el julivert picat i la sal. S'hi tiren els ous batuts sobre les mongetes. Es cou la truita a foc mitjà i es gira amb un plat. La truita de mongetes és un plat de profit de la cuina catalana.
+
+Per fer els ous ferrats amb samfaina cal ous, samfaina, oli d'oliva i sal. S'escalfa la samfaina en una cassola. S'escalfa molt d'oli d'oliva a la paella. Es fregeixen els ous un a un, tirant oli calent per sobre amb una cullera perquè el rovell quedi tou. Es posen els ous ferrats sobre la samfaina. Es tira una mica de sal per sobre i se serveixen de seguida amb pa.
+
+Per fer els ous farcits cal ous, tonyina, maionesa, olives i pebre vermell. Es couen els ous deu minuts amb aigua bullint. Es refreden amb aigua freda i es pelen. Es parteixen els ous per la meitat i se'n treuen els rovells. Es barregen els rovells amb la tonyina i la maionesa. Es farceixen les meitats dels ous amb aquesta barreja. Es decoren amb una oliva i una mica de pebre vermell. Els ous farcits se serveixen freds.
+
+Per fer els espinacs a la catalana cal espinacs, panses, pinyons, all, oli d'oliva i sal. Es remullen les panses amb aigua tèbia. Es renten els espinacs i es couen dos minuts amb aigua bullint. S'escorren bé. Es fregeix l'all a la cassola amb oli d'oliva. S'hi afegeixen els pinyons i les panses i es dauren un minut. S'hi posen els espinacs i se saltegen cinc minuts. Els espinacs a la catalana acompanyen la carn i el peix.
+
+Per fer les carxofes a la brasa cal carxofes, oli d'oliva, sal i all. Es treuen les fulles de fora de les carxofes i es talla la punta. S'obren una mica les carxofes amb les mans. S'hi tira oli d'oliva i sal per dins. Es couen a la brasa vint minuts, fins que les fulles de fora són negres. Es treuen les fulles cremades i es mengen el cor i les fulles tendres. Se serveixen amb allioli o amb salsa romesco.
+
+Per fer les carxofes fregides cal carxofes, llimona, farina, oli d'oliva i sal. Es pelen les carxofes fins al cor tendre. Es tallen a làmines fines i es posen en aigua amb llimona perquè no es tornin negres. S'escorren i s'eixuguen. S'enfarinen les làmines de carxofa. Es fregeixen a la paella amb oli d'oliva ben calent fins que són cruixents. Es posen sobre paper de cuina i s'hi tira sal.
+
+Per fer el trinxat de la Cerdanya cal col d'hivern, patates, cansalada, all i oli d'oliva. Es pelen les patates i es tallen a trossos. Es renta la col i es talla. Es couen la col i les patates amb aigua i sal durant trenta minuts. S'escorren bé i es trinxen amb una forquilla. Es fregeix la cansalada a la paella fins que és cruixent. Es fregeix l'all amb el greix de la cansalada. S'hi afegeix el trinxat i es cou per les dues bandes com una truita. Se serveix amb la cansalada a sobre.
+
+Per fer els calçots cal calçots, salsa romesco i paper de diari. Es couen els calçots a la brasa, sobre flama viva, fins que són ben negres per fora. S'emboliquen amb paper de diari perquè acabin de coure amb el seu vapor. Es pelen estirant la part negra amb la mà. Es mullen a la salsa romesco i es mengen. La calçotada es fa a l'hivern i a la primavera, i després s'hi menja carn a la brasa.
+Per fer l'arròs a la cassola cal arròs, costella de porc, botifarra, sípia, pebrot vermell, tomàquet, ceba, all, brou de carn i oli d'oliva. Es dauren la costella i la botifarra a la cassola amb oli d'oliva i es reserven. Es fa un sofregit amb la ceba, el pebrot, l'all i el tomàquet ratllat. S'hi afegeix la sípia a trossos. Es torna a posar la carn a la cassola. S'hi afegeix l'arròs i es remena un minut. S'hi tira el brou de carn calent, el doble que d'arròs. Es cou l'arròs uns divuit minuts i es deixa reposar cinc minuts abans de servir.
+
+Per fer l'arròs negre cal arròs, sípia, tinta de sípia, ceba, tomàquet, all, brou de peix i oli d'oliva. Es talla la sípia a daus petits. Es sofregeix la ceba i l'all a la cassola amb oli d'oliva. S'hi afegeix la sípia i es cou deu minuts. S'hi posa el tomàquet ratllat i es cou fins que queda fosc. S'hi afegeix l'arròs i es remena. S'hi tira el brou de peix calent amb la tinta de sípia desfeta. Es cou l'arròs uns divuit minuts sense remenar. L'arròs negre se serveix amb allioli.
+
+Per fer l'arròs caldós amb llamàntol cal arròs, llamàntol, ceba, tomàquet, all, pebrot vermell, brou de peix, conyac i oli d'oliva. Es talla el llamàntol per la meitat. Es dauren les meitats de llamàntol a la cassola amb oli d'oliva i es reserven. Es fa un sofregit amb la ceba, l'all, el pebrot i el tomàquet. S'hi tira un raig de conyac. S'hi afegeix l'arròs i es remena. S'hi tira molt de brou de peix calent, perquè l'arròs ha de quedar caldós. Es cou quinze minuts i s'hi torna a posar el llamàntol els darrers minuts. Se serveix de seguida.
+
+Per fer l'arròs amb bolets cal arròs, bolets de temporada, ceba, all, julivert, brou de carn i oli d'oliva. Es netegen els bolets amb un drap i es tallen a trossos. Se saltegen els bolets a la cassola amb oli d'oliva i all i es reserven. Es sofregeix la ceba ben picada. S'hi afegeix l'arròs i es remena. S'hi tira el brou de carn calent. Als deu minuts s'hi tornen a posar els bolets. Es cou fins que l'arròs és al punt i s'hi tira julivert picat per sobre.
+
+Per fer l'arròs amb conill cal arròs, conill a trossos, pebrot vermell, tomàquet, ceba, all, romaní, brou i oli d'oliva. Es dauren els trossos de conill a la cassola amb oli d'oliva. S'hi afegeixen la ceba, l'all i el pebrot i es sofregeixen. S'hi posa el tomàquet ratllat. S'hi afegeix l'arròs i una branca de romaní. S'hi tira el brou calent i es cou uns divuit minuts. Es deixa reposar l'arròs cinc minuts abans de servir.
+
+Per fer l'arròs a banda cal arròs, sípia, gambes, brou de peix, ceba, tomàquet, all, nyora i oli d'oliva. Primer es fa un brou de peix ben gustós. Es remulla la nyora i se'n raspa la carn. Es fa un sofregit amb la ceba, l'all, el tomàquet i la carn de nyora. S'hi afegeix la sípia a daus. S'hi afegeix l'arròs i es remena. S'hi tira el brou de peix calent i es cou divuit minuts. Les gambes es couen a part i se serveixen al costat de l'arròs. L'arròs a banda es menja amb allioli.
+
+Per fer l'arròs amb llet cal arròs, llet, sucre, pell de llimona, canyella en branca i canyella en pols. Es posa la llet a bullir amb la pell de llimona i la canyella en branca. S'hi afegeix l'arròs i es cou a foc molt lent durant quaranta minuts, remenant sovint. Quan l'arròs és tou, s'hi afegeix el sucre i es cou deu minuts més. Es treuen la pell de llimona i la canyella. Es reparteix l'arròs amb llet en cassoletes i es deixa refredar. Es posa canyella en pols per sobre abans de servir.
+
+Per fer la fideuà cal fideus gruixuts, gambes, sípia, musclos, tomàquet, all, brou de peix i oli d'oliva. Es dauren els fideus a la paella amb oli d'oliva fins que són rossos. Es treuen i es reserven. A la mateixa paella es fa un sofregit amb l'all, la sípia i el tomàquet ratllat. S'hi tornen a posar els fideus. S'hi tira el brou de peix calent. Es posen les gambes i els musclos a sobre. Es cou fins que els fideus s'aixequen i queden secs. La fideuà es menja amb allioli.
+
+Per fer els fideus a la cassola cal fideus, costella de porc, botifarra, ceba, tomàquet, all, pebre vermell, brou de carn i oli d'oliva. Es dauren la costella i la botifarra a la cassola. Es fa un sofregit amb la ceba, l'all i el tomàquet ratllat. S'hi posa una mica de pebre vermell. S'hi afegeixen els fideus i es remenen. S'hi tira el brou de carn calent i es couen deu minuts. Els fideus a la cassola han de quedar una mica caldosos. Se serveixen amb allioli per sobre.
+
+Per fer els canelons cal carn de porc, carn de vedella, fetge de pollastre, ceba, tomàquet, pasta de canelons, beixamel, formatge ratllat i oli d'oliva. Es cou la carn a la cassola amb la ceba i el tomàquet a foc lent durant una hora. Es pica la carn ben fina i s'hi barreja una mica de beixamel. Es couen les plaques de pasta amb aigua bullint i sal. Es farceixen les plaques amb la carn i s'enrotllen. Es posen els canelons a la safata. Es cobreixen amb beixamel i formatge ratllat. Es gratinen al forn fins que són daurats. Els canelons es mengen per Sant Esteve.
+
+Per fer la beixamel cal llet, mantega, farina, sal i nou moscada. Es fon la mantega a la cassola a foc lent. S'hi afegeix la farina i es remena dos minuts perquè es cogui. S'hi tira la llet calenta a poc a poc, sense parar de remenar. Es cou deu minuts fins que la beixamel és espessa i fina. S'hi posa sal i una mica de nou moscada. La beixamel serveix per als canelons, les croquetes i els gratinats.
+
+Per fer els macarrons gratinats cal macarrons, carn picada, ceba, tomàquet, formatge ratllat, oli d'oliva i sal. Es couen els macarrons amb aigua bullint i sal i s'escorren. Es fa un sofregit amb la ceba i el tomàquet. S'hi afegeix la carn picada i es cou deu minuts. Es barregen els macarrons amb la salsa de carn. Es posen en una safata i es cobreixen amb formatge ratllat. Es gratinen al forn fins que el formatge és daurat.
+
+Per fer les croquetes cal pollastre de l'escudella, pernil, ceba, mantega, farina, llet, ou, pa ratllat i oli d'oliva. Es pica el pollastre i el pernil ben fins. Es sofregeix la ceba amb la mantega. S'hi afegeix la farina i després la llet a poc a poc, fins a fer una beixamel espessa. S'hi barreja la carn picada. Es deixa refredar la massa a la nevera. Es fan les croquetes amb les mans. Es passen per ou batut i per pa ratllat. Es fregeixen amb oli d'oliva ben calent.
+
+Per fer els cigrons amb espinacs cal cigrons cuits, espinacs, all, pa, pebre vermell, comí, oli d'oliva i sal. Es fregeix una llesca de pa i els alls a la cassola amb oli d'oliva. Es piquen al morter amb el pebre vermell i el comí. Es couen els espinacs a la mateixa cassola. S'hi afegeixen els cigrons cuits i la picada. Es cou tot deu minuts amb una mica d'aigua. Els cigrons amb espinacs són un plat de quaresma.
+
+Per fer el cigronet de l'àvia cal cigrons cuits, botifarra, ceba, tomàquet, all, julivert i oli d'oliva. Es dauren les botifarres a la cassola i es tallen a rodanxes. Es fa un sofregit amb la ceba i el tomàquet ratllat. S'hi afegeixen els cigrons cuits i la botifarra. Es fa una picada amb all i julivert. S'hi afegeix la picada i una mica d'aigua i es cou quinze minuts.
+
+Per fer les llenties estofades cal llenties, xoriço, ceba, pastanaga, patata, all, tomàquet, fulla de llorer, pebre vermell i oli d'oliva. Es renten les llenties. Es fa un sofregit amb la ceba, l'all, la pastanaga i el tomàquet. S'hi afegeix el pebre vermell. S'hi posen les llenties, la patata a trossos, el xoriço i el llorer. S'hi tira aigua fins a cobrir-les. Es couen a foc lent durant quaranta minuts. Les llenties estofades són un plat d'hivern.
+
+Per fer les mongetes amb botifarra cal botifarra, mongetes blanques cuites, all, julivert i oli d'oliva. Es cou la botifarra a la paella o a la brasa, girant-la perquè es faci per tots costats. Se saltegen les mongetes a la paella amb oli d'oliva i all fins que són una mica daurades. S'hi tira julivert picat. Se serveix la botifarra amb les mongetes al costat i, si es vol, amb allioli.
+
+Per fer el fesolet amb cansalada cal mongetes del ganxet cuites, cansalada, all i oli d'oliva. Es talla la cansalada a daus i es fregeix a la paella fins que és cruixent. S'hi afegeix l'all a làmines. S'hi posen les mongetes i se saltegen cinc minuts. Les mongetes del ganxet són fines i tenen la pell molt prima.
+
+Per fer les faves a la catalana cal faves tendres, botifarra negra, cansalada, ceba tendra, all, menta, vi ranci i oli d'oliva. Es desgranen les faves. Es fregeix la cansalada a daus a la cassola. S'hi afegeixen la ceba tendra i l'all. S'hi posen les faves i es remenen. S'hi tira un raig de vi ranci i unes fulles de menta. Es couen tapades a foc lent mitja hora. Als darrers minuts s'hi posa la botifarra negra a rodanxes. Les faves a la catalana es mengen a la primavera.
+
+Per fer els pèsols ofegats cal pèsols tendres, ceba tendra, cansalada, botifarra negra, menta i oli d'oliva. Es desgranen els pèsols. Es fregeix la cansalada a la cassola. S'hi afegeix la ceba tendra tallada. S'hi posen els pèsols i unes fulles de menta. Es tapa la cassola i es couen a foc lent amb el seu propi suc durant vint minuts. S'hi posa la botifarra negra al final.
+Per fer el bacallà a la llauna cal bacallà dessalat, farina, all, pebre vermell, vi blanc i oli d'oliva. S'eixuga el bacallà i s'enfarina. Es fregeix el bacallà a la paella amb oli d'oliva i es posa a la llauna. A la mateixa paella es fregeix l'all a làmines. S'aparta del foc i s'hi afegeix el pebre vermell. S'hi tira un raig de vi blanc. Es tira aquesta salsa sobre el bacallà. Es cou al forn uns deu minuts. El bacallà a la llauna se serveix amb mongetes.
+
+Per fer el bacallà amb samfaina cal bacallà dessalat, farina, samfaina i oli d'oliva. S'enfarina el bacallà i es fregeix a la paella amb oli d'oliva. Es posa la samfaina calenta en una cassola. S'hi posen els trossos de bacallà a sobre. Es cou tot junt cinc minuts a foc lent perquè el bacallà agafi el gust de la samfaina.
+
+Per fer el bacallà a la manera de Lleida cal bacallà dessalat, cargols, tomàquet, ceba, all, ametlles, pa, julivert i oli d'oliva. Es fregeix el bacallà enfarinat i es reserva. Es fa un sofregit amb la ceba i el tomàquet. Es fa una picada amb all, ametlles torrades, pa fregit i julivert. Es posa el bacallà a la cassola amb el sofregit i la picada. Es cou tot deu minuts amb una mica d'aigua.
+
+Per fer el suquet de peix cal rap, lluç, gambes, musclos, patates, tomàquet, all, julivert, ametlles, brou de peix i oli d'oliva. Es fregeixen els alls a la cassola. S'hi afegeix el tomàquet ratllat i es cou. S'hi posen les patates tallades a rodanxes i el brou de peix calent. Es couen les patates quinze minuts. S'hi posa el peix a trossos i les gambes. Es fa una picada amb all, julivert i ametlles. S'hi afegeixen la picada i els musclos. Es cou cinc minuts més. El suquet de peix és un plat de pescadors.
+
+Per fer el lluç a la marinera cal lluç, cloïsses, gambes, ceba, all, farina, vi blanc, julivert, brou de peix i oli d'oliva. S'enfarina el lluç a rodanxes i es dauren a la cassola. Es treuen i es reserven. Es sofregeix la ceba i l'all. S'hi afegeix una cullerada de farina i el vi blanc. S'hi tira el brou de peix. Es torna a posar el lluç amb les cloïsses i les gambes. Es cou deu minuts i s'hi tira julivert picat.
+
+Per fer el lluç a la planxa cal lluç, all, julivert, llimona, oli d'oliva i sal. S'escalfa bé la planxa amb una mica d'oli d'oliva. Es posa el lluç per la banda de la pell i es cou cinc minuts. Es gira i es cou dos minuts més. Es fa una barreja d'all, julivert i oli d'oliva. Es tira sobre el lluç i s'hi posa un raig de llimona.
+
+Per fer el llobarro al forn cal llobarro, patates, ceba, tomàquet, all, vi blanc, llimona i oli d'oliva. Es tallen les patates i la ceba a rodanxes fines. Es posen a la safata amb oli d'oliva i es couen al forn vint minuts. Es neteja el llobarro i s'hi fan uns talls al llom. S'hi posen rodanxes de llimona. Es posa el llobarro sobre les patates amb el tomàquet. S'hi tira el vi blanc. Es cou al forn vint minuts més.
+
+Per fer el rap amb all cremat cal rap, all, tomàquet, pa, ametlles, pebre vermell, brou de peix i oli d'oliva. Es fregeixen els alls a la cassola fins que són ben torrats, gairebé cremats. Es piquen al morter amb el pa fregit i les ametlles. Es posa el pebre vermell a l'oli i després el tomàquet ratllat. S'hi tira el brou de peix i la picada. S'hi posa el rap a trossos i es cou deu minuts.
+
+Per fer les sardines a la brasa cal sardines fresques, sal gruixuda i oli d'oliva. Es renten les sardines sense treure'n les escates. S'hi tira sal gruixuda. Es couen a la brasa dos minuts per banda. Se serveixen calentes amb pa amb tomàquet. Les sardines són un peix blau que es menja sobretot a l'estiu.
+
+Per fer els seitons en vinagre cal seitons frescos, vinagre, all, julivert, oli d'oliva i sal. Es netegen els seitons, se'ls treu el cap i l'espina i s'obren en dos lloms. Es renten amb aigua freda. Es posen en una plata i es cobreixen de vinagre i sal. Es deixen a la nevera fins que són blancs. S'escorren i s'amaneixen amb oli d'oliva, all i julivert picat.
+
+Per fer les gambes a la planxa cal gambes, sal gruixuda i oli d'oliva. S'escalfa bé la planxa. Es posen les gambes amb una mica d'oli d'oliva i sal gruixuda. Es couen un minut per banda. Les gambes de Palamós són vermelles i molt gustoses.
+
+Per fer els musclos al vapor cal musclos, llimona, llorer i vi blanc. Es netegen els musclos i se'ls treu la barba. Es posen en una olla amb una fulla de llorer i un raig de vi blanc. Es tapa l'olla i es couen a foc fort fins que s'obren. Es llencen els musclos que no s'obren. Se serveixen amb un raig de llimona.
+
+Per fer el calamar farcit cal calamars, carn picada, ceba, tomàquet, pinyons, panses, vi ranci i oli d'oliva. Es netegen els calamars i se'n piquen les potes. Es sofregeix la ceba amb les potes picades i la carn. S'hi afegeixen els pinyons i les panses. Es farceixen els calamars i es tanquen amb un escuradents. Es dauren a la cassola. S'hi afegeix el tomàquet i el vi ranci i es couen a foc lent.
+
+Per fer el mar i muntanya cal pollastre, gambes, ceba, tomàquet, all, ametlles, xocolata, conyac i oli d'oliva. Es dauren els trossos de pollastre a la cassola. Es sofregeix la ceba i el tomàquet. S'hi tira el conyac. Es fa una picada amb all, ametlles i una mica de xocolata. S'hi afegeix la picada i aigua i es cou el pollastre trenta minuts. Al final s'hi posen les gambes. El mar i muntanya és un plat de l'Empordà.
+
+Per fer el pollastre rostit cal pollastre, all, llimona, farigola, vi blanc, patates i oli d'oliva. Es frega el pollastre amb all, sal i oli d'oliva. Es posa una llimona i farigola a dins. Es posa a la safata amb les patates a trossos. Es cou al forn una hora, tirant-hi el suc per sobre de tant en tant. Als mig temps s'hi tira el vi blanc.
+
+Per fer el pollastre amb samfaina cal pollastre, samfaina i oli d'oliva. Es dauren els trossos de pollastre a la cassola amb oli d'oliva. Es treu el pollastre i es fa la samfaina a la mateixa cassola. Es torna a posar el pollastre i es cou tot junt a foc lent quaranta minuts.
+
+Per fer el pollastre amb prunes i pinyons cal pollastre, prunes seques, pinyons, ceba, tomàquet, vi ranci, canyella i oli d'oliva. Es remullen les prunes. Es dauren els trossos de pollastre a la cassola. Es sofregeix la ceba i el tomàquet. S'hi tira el vi ranci i una mica de canyella. S'hi afegeixen les prunes i els pinyons. Es cou tot a foc lent quaranta minuts. És un plat de festa de Nadal.
+
+Per fer el conill amb allioli cal conill a trossos, all, julivert, oli d'oliva, sal i allioli. Es tira sal al conill. Es fregeix el conill a la paella amb oli d'oliva fins que és ben daurat. S'hi afegeix all i julivert picat al final. Se serveix el conill amb allioli al costat. També es pot fer el conill a la brasa.
+
+Per fer el conill amb cargols cal conill, cargols, ceba, tomàquet, all, ametlles, xocolata, vi ranci i oli d'oliva. Es purguen els cargols i es couen a part. Es dauren els trossos de conill a la cassola. Es sofregeix la ceba i el tomàquet. S'hi tira el vi ranci. Es fa una picada amb all, ametlles i xocolata. S'hi afegeixen els cargols, la picada i una mica d'aigua i es cou tot mitja hora.
+
+Per fer la botifarra amb mongetes a la brasa cal botifarra, mongetes cuites, allioli i llenya. S'encén el foc i s'espera que facin brasa. Es cou la botifarra a la graella sobre la brasa. Se saltegen les mongetes a la paella. Se serveix la botifarra amb les mongetes i l'allioli.
+
+Per fer la costella de porc a la brasa cal costella de porc, sal gruixuda, farigola i oli d'oliva. Es tira sal i farigola a la costella. Es cou a la brasa fins que és daurada per les dues bandes. Se serveix amb pa amb tomàquet i allioli.
+
+Per fer el fricandó cal vedella a filets prims, moixernons, ceba, tomàquet, farina, vi blanc, brou de carn i oli d'oliva. Es remullen els moixernons. S'enfarinen els filets de vedella i es dauren a la cassola. Es treuen i es fa un sofregit amb la ceba i el tomàquet. S'hi tira el vi blanc. Es torna a posar la carn amb els moixernons i el brou. Es cou a foc lent una hora i mitja. El fricandó és un plat de vedella amb bolets.
+
+Per fer l'estofat de vedella cal vedella a daus, patates, pastanaga, ceba, tomàquet, all, vi negre, llorer i oli d'oliva. Es dauren els daus de vedella a l'olla. Es fa un sofregit amb la ceba, l'all i el tomàquet. S'hi tira el vi negre i el llorer. S'hi afegeix aigua i es cou la carn a foc lent una hora i mitja. S'hi posen les patates i la pastanaga i es cou mitja hora més.
+
+Per fer la cua de bou cal cua de bou a trossos, ceba, pastanaga, porro, tomàquet, vi negre, farina i oli d'oliva. S'enfarina la cua i es daura a l'olla. Es treu i es sofregeixen les verdures. S'hi tira el vi negre. Es torna a posar la carn i s'hi afegeix aigua. Es cou a foc molt lent tres hores, fins que la carn se separa de l'os.
+
+Per fer les mandonguilles amb sípia cal carn picada, ou, pa remullat amb llet, all, julivert, sípia, pèsols, ceba, tomàquet, ametlles i oli d'oliva. Es barreja la carn picada amb l'ou, el pa i l'all i el julivert picats. Es fan les mandonguilles, s'enfarinen i es fregeixen. Es fa un sofregit amb la ceba i el tomàquet. S'hi afegeix la sípia a trossos. S'hi posen les mandonguilles, els pèsols i una picada d'ametlles. Es cou tot vint minuts.
+
+Per fer el capipota cal capipota cuit, cigrons, xoriço, ceba, tomàquet, pebre vermell, all, ametlles i oli d'oliva. Es fa un sofregit amb la ceba i el tomàquet. S'hi posa el pebre vermell. S'hi afegeix el capipota a trossos i el xoriço. Es fa una picada amb all i ametlles. S'hi afegeixen els cigrons i la picada. Es cou tot a foc lent mitja hora.
+Per fer l'allioli cal all, oli d'oliva i sal. Es pelen els alls i es posen al morter amb una mica de sal. Es piquen els alls fins que queden com una pasta. S'hi tira l'oli d'oliva gota a gota, sense parar de remenar sempre cap al mateix costat. A poc a poc l'allioli es lliga i queda espès. L'allioli acompanya la carn a la brasa, l'arròs, la fideuà i el conill.
+
+Per fer la salsa romesco cal tomàquets, all, nyores, avellanes, ametlles, pa, vinagre i oli d'oliva. Es remullen les nyores amb aigua calenta. Es couen els tomàquets i els alls al forn. Es torren les avellanes i les ametlles. Es fregeix una llesca de pa. Es pica tot al morter amb la carn de les nyores. S'hi tira l'oli d'oliva a poc a poc i una mica de vinagre. La salsa romesco acompanya els calçots, el peix i les verdures a la brasa.
+
+Per fer la maionesa cal ou, oli de gira-sol, llimona i sal. Es posa l'ou en un vas alt amb la sal i un raig de llimona. S'hi afegeix l'oli i es bat amb la batedora sense moure-la del fons. Quan comença a lligar, es puja la batedora a poc a poc. La maionesa ha de quedar espessa i brillant.
+
+Per fer el sofregit cal ceba, tomàquet, oli d'oliva i sal. Es talla la ceba ben petita. Es cou la ceba a foc lent amb l'oli d'oliva fins que és daurada, gairebé caramel·litzada. S'hi afegeix el tomàquet ratllat i es cou fins que l'aigua s'evapora i queda fosc i dolç. El sofregit és la base de molts plats de la cuina catalana.
+
+Per fer la picada cal all, julivert, ametlles, avellanes, pa fregit i, de vegades, xocolata. Es posen al morter l'all i el julivert i es piquen. S'hi afegeixen els fruits secs torrats i el pa fregit. Es pica tot fins que queda una pasta. S'hi tira una mica de brou per desfer-la. La picada s'afegeix al final de la cocció per espessir i donar gust a la salsa.
+
+Per fer la salvitxada cal tomàquet, all, ametlles, nyora, julivert, vinagre i oli d'oliva. Es torren les ametlles i el tomàquet. Es pica tot al morter amb la nyora remullada, l'all i el julivert. S'hi tira oli d'oliva i vinagre. La salvitxada acompanya els calçots com la salsa romesco.
+
+Per fer el pa de pagès cal farina de blat, aigua, sal i llevat. Es barreja la farina amb l'aigua, la sal i el llevat. Es pasta la massa durant deu minuts fins que és fina i elàstica. Es deixa reposar tapada fins que dobla el volum. Es dona forma rodona al pa. Es deixa reposar una hora més. Es cou al forn ben calent durant quaranta minuts. El pa de pagès té la crosta cruixent i la molla tova.
+
+Per fer la coca de recapte cal massa de pa, escalivada, sardines o arengades, botifarra i oli d'oliva. S'estira la massa de pa a la safata amb les mans. S'hi posen a sobre tires d'escalivada. S'hi afegeixen les sardines o la botifarra a trossos. S'hi tira un raig d'oli d'oliva. Es cou al forn fins que la massa està cruixent.
+
+Per fer la coca de vidre cal farina, aigua, oli d'oliva, sal, llevat, sucre i anís. Es fa una massa amb la farina, l'aigua, l'oli, la sal i el llevat. S'estira la massa molt fina. Es cou al forn fins que és cruixent. Quan surt del forn s'hi tira sucre per sobre i unes gotes d'anís. La coca de vidre es trenca com el vidre.
+
+Per fer la coca de Sant Joan cal farina, ous, sucre, llet, mantega, llevat, llimona, fruita confitada, pinyons i crema. Es fa una massa amb la farina, els ous, el sucre, la llet i la mantega. S'hi afegeix ratlladura de llimona i el llevat. Es deixa reposar la massa fins que dobla el volum. S'estira en forma allargada. S'hi posen la fruita confitada, els pinyons i la crema a sobre. Es cou al forn. La coca de Sant Joan es menja la nit de Sant Joan.
+
+Per fer la crema catalana cal llet, ous, sucre, midó de blat de moro, pell de llimona i canyella. Es bull la llet amb la pell de llimona i la canyella. Es baten els rovells dels ous amb el sucre i el midó. S'hi tira la llet calenta colada a poc a poc. Es cou a foc lent sense parar de remenar fins que la crema s'espesseix. Es posa en cassoletes de fang i es deixa refredar. Abans de servir es crema el sucre de sobre amb la pala calenta.
+
+Per fer el mató de Pedralbes cal llet, quall i mel. S'escalfa la llet sense que bulli. S'hi afegeix el quall i es deixa reposar fins que la llet es qualla. Es posa el mató en un drap perquè s'escorri. El mató es menja fresc amb mel. El mel i mató és unes postres catalanes molt antigues.
+
+Per fer els panellets cal ametlla mòlta, sucre, patata bullida, ou i pinyons. Es pela la patata bullida i es fa puré. Es barreja l'ametlla mòlta amb el sucre i la patata fins a fer una massa. Es fan boletes amb les mans. Es pinten amb ou batut i es cobreixen de pinyons. Es couen al forn uns minuts fins que estan daurats. Els panellets es mengen per la Castanyada, amb castanyes i moniatos.
+
+Per fer les castanyes torrades cal castanyes i sal. Es fa un tall a la pell de cada castanya perquè no esclati. Es torren a la paella foradada sobre el foc, remenant-les sovint. També es poden fer al forn. Es mengen calentes per la Castanyada.
+
+Per fer els moniatos al forn cal moniatos. Es renten els moniatos i es posen sencers a la safata del forn. Es couen al forn durant una hora fins que són ben tous. Es mengen calents per la Castanyada.
+
+Per fer el tortell de Reis cal farina, ous, sucre, mantega, llet, llevat, aigua de flor de taronger, massapà, fruita confitada i ametlla laminada. Es fa una massa amb la farina, els ous, el sucre, la mantega, la llet, el llevat i l'aigua de flor de taronger. Es deixa reposar. Es dona forma de rosca i es farceix de massapà. S'amaga a dins la figureta del rei i la fava. Es decora amb la fruita confitada i l'ametlla. Es cou al forn. El tortell de Reis es menja el dia de Reis.
+
+Per fer els bunyols de quaresma cal farina, ous, sucre, llet, mantega, llevat, anís, ratlladura de llimona i oli per fregir. Es fa una massa amb tots els ingredients. Es deixa reposar fins que dobla el volum. Es fan boletes amb les mans mullades d'aigua. Es fregeixen en oli calent fins que són daurades. S'arrebossen amb sucre. Els bunyols es mengen per quaresma.
+
+Per fer la mona de Pasqua cal farina, ous, sucre, mantega, llet, llevat, xocolata i ous de xocolata. Es fa un pa de pessic amb els ous, el sucre i la farina. Es parteix en dues capes i es farceix de crema o de nata. Es cobreix de xocolata. Es decora amb ous de xocolata i figures. El padrí regala la mona de Pasqua al fillol.
+
+Per fer el pa de pessic cal ous, sucre, farina i ratlladura de llimona. Es baten els ous amb el sucre fins que fan escuma i dobla el volum. S'hi afegeix la farina tamisada a poc a poc, amb molt de compte. S'hi posa la ratlladura de llimona. Es posa en un motlle untat. Es cou al forn durant mitja hora. El pa de pessic és la base de molts pastissos.
+
+Per fer el braç de gitano cal pa de pessic, crema o nata, sucre i canyella. Es fa una làmina fina de pa de pessic i es cou al forn. S'enrotlla calenta amb un drap i es deixa refredar. Es desenrotlla, s'hi posa la crema o la nata i es torna a enrotllar. Es cobreix de sucre i es crema per sobre.
+
+Per fer el flam cal ous, llet, sucre i pell de llimona. Es fa un caramel amb sucre i una mica d'aigua i es posa al fons dels motlles. Es bull la llet amb la pell de llimona. Es baten els ous amb el sucre. S'hi tira la llet a poc a poc. Es posa als motlles i es cou al forn al bany maria. Es deixa refredar i es desemmotlla.
+
+Per fer les postres de músic cal ametlles, avellanes, nous, panses, figues seques i un got de moscatell. Es posen els fruits secs i la fruita seca en un plat. Se serveixen amb un got de moscatell o de vi dolç. Antigament es donaven als músics que tocaven a les festes.
+
+Per fer les torrades de Santa Teresa cal pa, llet, ous, sucre, canyella, pell de llimona i oli. Es bull la llet amb la canyella i la pell de llimona. Es mullen les llesques de pa amb la llet. Es passen per ou batut. Es fregeixen amb oli calent fins que són daurades. Es cobreixen de sucre i canyella.
+
+Per fer el menjar blanc cal ametlles, aigua, sucre, midó, pell de llimona i canyella. Es fa una llet d'ametlles picant les ametlles amb aigua i colant-la. Es bull la llet d'ametlles amb la pell de llimona i la canyella. S'hi afegeix el sucre i el midó desfet. Es cou fins que s'espesseix. Es posa en cassoletes i es deixa refredar. El menjar blanc és unes postres de Reus.
+
+Per fer la xocolata desfeta cal xocolata, llet, sucre i midó. S'escalfa la llet. S'hi afegeix la xocolata a trossos i es remena fins que es desfà. S'hi afegeix el midó desfet en una mica de llet freda. Es cou fins que la xocolata és espessa. Se serveix calenta amb melindros, ensaïmades o xurros.
+
+Per fer el pastís de formatge cal formatge fresc, ous, sucre, nata, galetes i mantega. Es trinxen les galetes i es barregen amb la mantega fosa. Es fa la base al fons del motlle. Es bat el formatge amb els ous, el sucre i la nata. Es posa sobre la base. Es cou al forn a foc baix durant una hora. Es deixa refredar a la nevera.
+
+Per fer la pera al vi cal peres, vi negre, sucre, canyella i pell de taronja. Es pelen les peres sense treure'ls la cua. Es posen en una cassola amb el vi negre, el sucre, la canyella i la pell de taronja. Es couen a foc lent fins que són toves i vermelles. Es redueix el vi fins que queda un almívar. Se serveixen fredes amb l'almívar per sobre.
+
+Per fer les postres de poma al forn cal pomes, sucre, mantega, canyella i vi dolç. Es buida el cor de les pomes. S'hi posa a dins sucre, mantega i canyella. Es posen a la safata amb una mica de vi dolç. Es couen al forn tres quarts d'hora fins que són toves.
+Per fer els cargols a la llauna cal cargols, sal, pebre, allioli i llenya. Es purguen els cargols uns dies perquè es buidin. Es renten bé amb aigua i sal. Es posen a la llauna amb l'obertura cap amunt. S'hi tira sal i pebre per sobre. Es couen a la brasa fins que deixen de fer escuma. Es mengen calents amb allioli i pa. Els cargols a la llauna són típics de Lleida.
+
+Per fer els cargols a la gormanda cal cargols, cansalada, xoriço, ceba, tomàquet, all, pebre vermell, farigola i oli d'oliva. Es couen els cargols amb aigua, sal i farigola. Es fregeix la cansalada i el xoriço a la cassola. Es fa un sofregit amb la ceba i el tomàquet. S'hi posa el pebre vermell. S'hi afegeixen els cargols i una mica del brou de coure'ls. Es cou tot mitja hora a foc lent.
+
+Per fer els bolets a la brasa cal rovellons, all, julivert, oli d'oliva i sal. Es netegen els rovellons amb un drap, sense rentar-los amb aigua. Es posen a la graella amb les làmines cap amunt. S'hi tira oli d'oliva, all i julivert picat. Es couen a la brasa uns minuts. Els rovellons són els bolets més buscats de la tardor.
+
+Per fer els bolets saltats cal bolets variats, all, julivert, oli d'oliva i sal. Es netegen els bolets i es tallen a trossos. S'escalfa l'oli d'oliva a la paella. Se saltegen els bolets a foc fort perquè no deixin anar aigua. Al final s'hi tira all i julivert picat i sal. Els bolets saltats acompanyen la carn, la truita i els ous ferrats.
+
+Per fer la crema de bolets cal bolets, ceba, patata, nata, brou de carn, oli d'oliva i sal. Es netegen els bolets i es tallen. Es sofregeix la ceba amb oli d'oliva. S'hi afegeixen els bolets i es couen deu minuts. S'hi posa la patata a trossos i el brou. Es cou vint minuts i s'hi afegeix la nata. Es tritura tot fins que queda una crema fina.
+
+Per fer les patates braves cal patates, oli d'oliva, sal, salsa brava i allioli. Es pelen les patates i es tallen a daus grossos. Es couen les patates amb aigua uns minuts. S'escorren i es fregeixen amb oli d'oliva ben calent fins que són daurades i cruixents. S'hi tira sal. Es posen a la plata i s'hi tira la salsa brava i l'allioli per sobre.
+
+Per fer la salsa brava cal oli d'oliva, farina, pebre vermell dolç, pebre vermell picant, brou i vinagre. S'escalfa l'oli d'oliva a la cassola. S'hi afegeix la farina i es cou un minut. S'hi afegeixen els dos pebres vermells. S'hi tira el brou a poc a poc i es remena fins que espesseix. S'hi afegeix una mica de vinagre. La salsa brava ha de picar.
+
+Per fer els bunyols de bacallà cal bacallà dessalat, farina, ou, llevat, all, julivert, aigua i oli per fregir. S'esqueixa el bacallà ben fi. Es fa una massa amb la farina, l'ou, l'aigua i el llevat. S'hi afegeix el bacallà, l'all i el julivert picats. Es deixa reposar la massa mitja hora. Es fan boletes amb dues culleres. Es fregeixen en oli calent fins que són daurades.
+
+Per fer les croquetes de bacallà cal bacallà dessalat, ceba, mantega, farina, llet, ou, pa ratllat i oli d'oliva. S'esqueixa el bacallà. Es sofregeix la ceba amb la mantega. S'hi afegeix el bacallà i la farina. S'hi tira la llet a poc a poc fins que la massa és espessa. Es deixa refredar. Es fan les croquetes, es passen per ou i per pa ratllat i es fregeixen.
+
+Per fer la coca de llardons cal massa de full, llardons, sucre, pinyons i ou. S'estira la massa de full. Es piquen els llardons i s'escampen per sobre amb el sucre. Es plega la massa i es torna a estirar. Es pinta amb ou batut. S'hi posen els pinyons i sucre per sobre. Es cou al forn fins que és daurada. La coca de llardons es menja per Dijous Gras.
+
+Per fer els carquinyolis cal farina, sucre, ous, ametlles senceres, ratlladura de llimona i llevat. Es barreja la farina amb el sucre, els ous, la ratlladura i el llevat. S'hi afegeixen les ametlles senceres. Es fan barres de massa i es pinten amb ou. Es couen al forn vint minuts. Es tallen a llesques mentre són calentes i es tornen a coure fins que són cruixents. Els carquinyolis es mengen amb vi dolç.
+
+Per fer les neules cal farina, sucre, clara d'ou, mantega i ratlladura de llimona. Es barreja tot fins a fer una pasta fina. S'estén una capa molt prima sobre la safata. Es cou al forn uns minuts. Quan és calenta s'enrotlla de seguida al voltant d'un bastó. Les neules es mengen per Nadal amb el torró i el cava.
+
+Per fer el torró de crema cal ametlla mòlta, sucre, rovells d'ou, aigua i canyella. Es fa un almívar amb l'aigua i el sucre. S'hi afegeix l'ametlla mòlta i es remena. S'hi afegeixen els rovells i la canyella. Es posa la massa en un motlle i es deixa reposar. Es cobreix de sucre i es crema per sobre com la crema catalana.
+
+Per fer l'ensaïmada cal farina, sucre, ous, aigua, llevat, saïm i sucre de llustre. Es fa una massa amb la farina, el sucre, els ous, l'aigua i el llevat. S'estira la massa molt fina i s'unta amb saïm. S'enrotlla i es fa una espiral. Es deixa reposar tota la nit. Es cou al forn i s'hi tira sucre de llustre per sobre.
+
+Per fer l'espatlla de xai al forn cal espatlla de xai, patates, all, romaní, farigola, vi blanc, oli d'oliva i sal. Es frega el xai amb all, sal, romaní i farigola. Es posa a la safata sobre les patates tallades. S'hi tira oli d'oliva i el vi blanc. Es cou al forn dues hores a foc mitjà, girant la carn a la meitat. El xai ha de quedar tou per dins i daurat per fora.
+
+Per fer les costelles de xai a la brasa cal costelles de xai, sal, farigola, allioli i llenya. Es tira sal i farigola a les costelles. Es couen a la brasa uns minuts per banda. Les costelles de xai se serveixen amb allioli, patates i carxofes a la brasa.
+
+Per fer la galta de porc al vi negre cal galtes de porc, ceba, pastanaga, all, vi negre, brou de carn, farina i oli d'oliva. S'enfarinen les galtes i es dauren a la cassola. Es treuen i es sofregeixen la ceba, la pastanaga i l'all. S'hi tira el vi negre i es deixa reduir. Es tornen a posar les galtes i s'hi afegeix el brou. Es couen a foc lent dues hores fins que són ben tendres.
+
+Per fer els peus de porc a la brasa cal peus de porc cuits, all, julivert, oli d'oliva, sal i allioli. Es parteixen els peus de porc cuits per la meitat. S'hi tira oli d'oliva, all i julivert. Es couen a la brasa fins que són cruixents per fora. Se serveixen amb allioli.
+
+Per fer el pollastre a l'ast cal pollastre, sal, pebre, all, llimona i herbes. Es frega el pollastre amb sal, pebre, all i herbes. Es posa a l'ast i es cou girant davant del foc durant una hora i mitja. S'hi tira el suc per sobre de tant en tant. El pollastre a l'ast es menja els diumenges amb patates.
+
+Per fer l'ànec amb peres cal ànec a trossos, peres, ceba, tomàquet, pastanaga, vi ranci, canyella, brou i oli d'oliva. Es dauren els trossos d'ànec a la cassola. Es treuen i es fa un sofregit amb la ceba, la pastanaga i el tomàquet. S'hi tira el vi ranci. Es torna a posar l'ànec amb el brou i la canyella. Es cou a foc lent una hora. Les peres es couen a part i s'hi afegeixen al final. L'ànec amb peres és un plat de l'Empordà.
+
+Per fer les perdius amb col cal perdius, col, cansalada, botifarra, ceba, tomàquet, all, vi ranci i oli d'oliva. Es dauren les perdius a la cassola. Es fa un sofregit amb la ceba, l'all i el tomàquet. S'hi tira el vi ranci i es couen les perdius una hora. Es bullen les fulles de col i es fan farcells amb carn de botifarra. Es fregeixen els farcells i s'hi afegeixen a la cassola.
+
+Per fer el fetge amb ceba cal fetge de vedella, ceba, vinagre, farina, oli d'oliva i sal. Es talla la ceba a tires i es cou a foc lent amb oli d'oliva fins que és tova. Es treu la ceba. S'enfarina el fetge tallat a filets i es fregeix ràpidament. S'hi torna a posar la ceba i un raig de vinagre. Es cou un minut i se serveix.
+
+Per fer la truita de carxofes cal carxofes, ous, all, julivert, oli d'oliva i sal. Es pelen les carxofes i es tallen a làmines. Es fregeixen a la paella amb oli d'oliva fins que són toves. Es baten els ous amb sal, all i julivert. S'hi barregen les carxofes. Es cou la truita per les dues bandes.
+
+Per fer l'amanida de llenties cal llenties cuites, tomàquet, ceba tendra, pebrot vermell, cogombre, tonyina, oli d'oliva, vinagre i sal. Es renten les llenties cuites amb aigua freda. Es tallen el tomàquet, la ceba, el pebrot i el cogombre a daus petits. Es barreja tot amb la tonyina. S'amaneix amb oli d'oliva, vinagre i sal. L'amanida de llenties és un plat fresc d'estiu.
+
+Per fer l'amanida d'arròs cal arròs, tonyina, blat de moro, pastanaga, olives, ou dur, tomàquet, oli d'oliva i sal. Es cou l'arròs amb aigua i sal i es refreda amb aigua freda. Es ratlla la pastanaga i es talla el tomàquet. Es barreja l'arròs amb la tonyina, el blat de moro, la pastanaga, les olives i el tomàquet. Es posen a sobre els ous durs a trossos. S'amaneix amb oli d'oliva i sal.
+
+Per fer el pa amb oli i xocolata cal pa de pagès, xocolata negra, oli d'oliva i sal. Es talla una llesca de pa. S'hi tira oli d'oliva per sobre. S'hi posa una mica de sal. Es menja amb un tros de xocolata negra. El pa amb oli i xocolata era el berenar dels nens.
+
+Per fer el pa amb vi i sucre cal pa, vi negre i sucre. Es talla una llesca de pa. Es mulla amb una mica de vi negre. S'hi tira sucre per sobre. Era un berenar d'abans, a pagès.
+
+Per fer la coca de pinyons cal massa de pa, sucre, ou, pinyons i anís. S'estira la massa de pa a la safata. Es pinta amb ou batut. S'hi tira sucre i pinyons per sobre. S'hi tira una mica d'anís. Es cou al forn fins que és daurada.
+
+Per fer el caneló de bolets cal pasta de canelons, bolets, ceba, pollastre, beixamel, formatge ratllat i oli d'oliva. Es saltegen els bolets amb la ceba. S'hi afegeix el pollastre cuit i picat. Es barreja amb una mica de beixamel. Es farceixen les plaques de pasta i s'enrotllen. Es cobreixen amb beixamel i formatge ratllat i es gratinen al forn.
+
+Per fer les postres de maduixes amb nata cal maduixes, nata, sucre i llimona. Es renten les maduixes i se'ls treu la cua. Es tallen per la meitat i es barregen amb sucre i unes gotes de llimona. Es munta la nata amb una mica de sucre. Se serveixen les maduixes amb la nata per sobre. Les maduixes del Maresme són molt bones a la primavera.
+
+Per fer el iogurt amb mel i nous cal iogurt natural, mel i nous. Es posa el iogurt en un bol. S'hi tira mel per sobre. S'hi afegeixen les nous trencades. És unes postres senzilles i sanes.
+
+Per fer la macedònia cal fruita de temporada, suc de taronja i sucre. Es pela la fruita i es talla a daus. Es barreja tota la fruita en un bol. S'hi tira el suc de taronja i una mica de sucre. Es deixa a la nevera una hora abans de servir.
+
+Per fer el préssec amb vi cal préssecs, vi negre i sucre. Es pelen els préssecs i es tallen a trossos. Es posen en un bol amb el vi negre i el sucre. Es deixen a la nevera una estona. És unes postres d'estiu.`;
+const THEMES = {
+  receptes:{ name:"receptes", label:"Receptes (curtes)", text:null, afinar:null, presets:["per fer la paella cal","per fer la crema catalana cal","es cou l'arròs","per fer un pastís de xocolata cal","es sofregeix la ceba","els tomàquets","la ceba es"] },
+  esports:{ name:"esports", label:"Esports", text:ESPORTS, afinar:AF_ESPORTS, presets:["el porter","un partit de","els ciclistes","a la piscina","el tennis es juga","l'handbol es juga","els jugadors de"] },
+  espai:{ name:"l'espai", label:"Sistema solar i espai", text:ESPAI, afinar:AF_ESPAI, presets:["el planeta","la lluna","júpiter és","els astronautes","mart té","els exoplanetes són","les estrelles"] },
+  natura:{ name:"la natura", label:"Natura: del mar a la muntanya", text:NATURA, afinar:AF_NATURA, presets:["al bosc","a l'alta muntanya","els ocells","al mar hi viuen","els rius","a les illes medes","a l'hivern"] }
+};
+let THEME = "receptes";
+THEMES.gran = { name:"receptes (gran)", label:"Receptes (gran: 10.000 paraules)", text:RECEPTES_GRAN, afinar:AFINAR, presets:["per fer la crema catalana cal","es cou l'arròs","per fer el suquet de peix cal","els calçots","la picada","per fer la paella cal","es fregeix el bacallà"] };
+const STOP = new Set("de la el i les els a amb per es en una un que cal l' d' al del s' n' ho o se fins sobre després tot ben hi s'hi molt molts uns unes fer són fa està queda deixa és va van ha han pot poden fan seva seu seus seves perquè com on dels als pels pel entre també cada quan més tots totes dues dos tres no ni ens".split(" "));
+const PROBE = ["arròs","ous","forn","sucre","pebrot","brou"];
+const K = 600, PASSES = 10, MAXSTEPS = 160;
+let FRASES = 3;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const status = h => { $("status").innerHTML = h; };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- tokens ---------- */
+const WRD = "[a-zàáèéíïòóúüçñ·]+(?:-[a-zàáèéíïòóúüçñ·]+)*";
+const RX = new RegExp(WRD+"'|"+WRD+"|[.,]","g");
+function tok(s){ return (s.toLowerCase().replace(/[’`´]/g,"'").match(RX)) || []; }
+const isWord = t => t!=="." && t!==",";
+function join(ts){ let s=""; ts.forEach((t,i)=>{ if(i && isWord(t) && !s.endsWith("'")) s+=" "; s+=t; }); return s; }
+
+/* ---------- seeded random ---------- */
+let seed = 12345;
+const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+
+/* ---------- model ---------- */
+let M = null;
+function newModel(text){
+  seed = 12345;
+  /* paragraphs (recipes, sections) are remembered so a long memory can keep the topic */
+  const PARS = text.split(/\n\s*\n/), T = [], D = [];
+  PARS.forEach((par,d)=>{ tok(par).forEach(t=>{ T.push(t); D.push(d); }); });
+  const f = new Map(); T.forEach(t => isWord(t) && f.set(t,(f.get(t)||0)+1));
+  const city = [...f.entries()].filter(e=>e[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,K).map(e=>e[0]);
+  const n = city.length, idx = new Map(city.map((w,i)=>[w,i]));
+  const order = city.map((_,i)=>i).sort(()=>rnd()-.5), cols = Math.ceil(Math.sqrt(n));
+  const P = city.map(()=>[0,0]);
+  order.forEach((i,k)=>{ P[i] = [(k%cols)/(cols-1)*2-1, Math.floor(k/cols)/(cols-1)*2-1]; });
+  const ends = []; T.forEach((t,i)=>{ if(t===".") ends.push(i+1); });
+  if(!ends.length || ends[ends.length-1]!==T.length) ends.push(T.length);
+  const cuts = []; for(let p=1;p<=PASSES;p++){ const goal=T.length*p/PASSES; cuts.push(ends.find(e=>e>=goal) || T.length); }
+  const content = city.map(w=>!STOP.has(w));
+  return {text, base:PASSES, D, wd:new Map(), T, city, idx, n, P, cuts, pass:0, pos:0, sent:0, fmaxAll:Math.max(...city.map(w=>f.get(w))), content,
+    c1:new Map(), n2:new Map(), n3:new Map(), n4:new Map(), n5:new Map(), co:new Float32Array(n*n), edges:new Map(), sim:new Float32Array(n*n), nb:city.map(()=>[])};
+}
+function bump(m,k,c){ let o=m.get(k); if(!o){o=new Map();m.set(k,o);} o.set(c,(o.get(c)||0)+1); }
+function feed(to){
+  const {T,idx,n} = M; let grown = new Map();
+  for(let i=M.pos; i<to; i++){
+    const t = T[i];
+    if(T[i-1]===".") M.sent = i;
+    M.c1.set(t,(M.c1.get(t)||0)+1);
+    if(isWord(t) && !STOP.has(t)){ let sd=M.wd.get(t); if(!sd){ sd=new Set(); M.wd.set(t,sd); } sd.add(M.D[i]); }
+    if(i>0){
+      bump(M.n2,T[i-1],t);
+      const a=idx.get(T[i-1]), b=idx.get(t);
+      if(a!==undefined && b!==undefined && a!==b){ const k=a+"_"+b; M.edges.set(k,(M.edges.get(k)||0)+1); grown.set(k,(grown.get(k)||0)+1); }
+    }
+    if(i>1) bump(M.n3,T[i-2]+" "+T[i-1],t);
+    if(i>2) bump(M.n4,T[i-3]+" "+T[i-2]+" "+T[i-1],t);
+    if(i>3) bump(M.n5,T[i-4]+" "+T[i-3]+" "+T[i-2]+" "+T[i-1],t);
+    const a = idx.get(t); if(a===undefined) continue;
+    for(let j=Math.max(M.sent,i-4); j<i; j++){
+      const b = idx.get(T[j]); if(b===undefined || b===a) continue;
+      M.co[a*n+b]++; M.co[b*n+a]++;
+    }
+  }
+  M.pos = to;
+  return grown;
+}
+function sims(){
+  const n=M.n, co=M.co, ctx=M.content;
+  const row=new Float32Array(n), col=new Float32Array(n); let tot=0;
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++){ if(!ctx[j]) continue; const c=co[i*n+j]; row[i]+=c; col[j]+=c; tot+=c; }
+  const V = new Float32Array(n*n);
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+    if(!ctx[j]) continue; const c=co[i*n+j]; if(!c) continue;
+    const v = Math.log(c*tot/(row[i]*col[j])); if(v>0) V[i*n+j]=v;
+  }
+  const nm = new Float32Array(n);
+  for(let i=0;i<n;i++){ let s=0; for(let k=0;k<n;k++) s+=V[i*n+k]**2; nm[i]=Math.sqrt(s)||1; }
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    let s=0; for(let k=0;k<n;k++) s+=V[i*n+k]*V[j*n+k];
+    M.sim[i*n+j]=M.sim[j*n+i]=s/(nm[i]*nm[j]);
+  }
+  for(let i=0;i<n;i++){
+    const r=[]; if(M.content[i]) for(let j=0;j<n;j++) if(j!==i && M.content[j] && M.sim[i*n+j]>0.1) r.push([j,M.sim[i*n+j]]);
+    r.sort((a,b)=>b[1]-a[1]); M.nb[i]=r.slice(0,5);
+  }
+}
+function layout(iters){
+  const n=M.n, P=M.P;
+  for(let it=0; it<iters; it++){
+    const D = P.map(()=>[0,0]);
+    for(let i=0;i<n;i++){
+      for(let j=i+1;j<n;j++){
+        let dx=P[j][0]-P[i][0], dy=P[j][1]-P[i][1], d=Math.hypot(dx,dy)+1e-4;
+        if(d>0.9) continue;
+        const rep = 0.0011/(d*d);
+        dx/=d; dy/=d;
+        D[i][0]-=dx*rep; D[i][1]-=dy*rep; D[j][0]+=dx*rep; D[j][1]+=dy*rep;
+      }
+      for(const [j,s] of M.nb[i]){
+        const dx=P[j][0]-P[i][0], dy=P[j][1]-P[i][1], a=0.07*s;
+        D[i][0]+=dx*a; D[i][1]+=dy*a; D[j][0]-=dx*a; D[j][1]-=dy*a;
+      }
+      D[i][0]-=P[i][0]*0.004; D[i][1]-=P[i][1]*0.004;
+    }
+    BAR.forEach(b=>{ let cx=0,cy=0; b.m.forEach(i=>{cx+=P[i][0];cy+=P[i][1];}); cx/=b.m.length; cy/=b.m.length;
+      b.m.forEach(i=>{ D[i][0]+=(cx-P[i][0])*0.07; D[i][1]+=(cy-P[i][1])*0.07; }); });
+    for(let i=0;i<n;i++){
+      let [dx,dy]=D[i]; const l=Math.hypot(dx,dy), cap=0.012;
+      if(l>cap){dx*=cap/l; dy*=cap/l;}
+      P[i][0]+=dx; P[i][1]+=dy;
+    }
+  }
+}
+
+/* ---------- geometry ---------- */
+let GEO = [], SCALE = 1;
+/* buildings sit in city blocks (a grid); streets run along the block edges */
+const CS = 0.0024;
+function geo(){
+  const raw = M.P.map(p=>[p[0]*0.036/SCALE, p[1]*0.027/SCALE]);
+  const order = M.city.map((_,i)=>i).sort((a,b)=>((M.c1.get(M.city[b])||0)-(M.c1.get(M.city[a])||0)) || a-b);
+  const used = new Set(); GEO = new Array(raw.length);
+  for(const i of order){
+    const fx=raw[i][0]/CS, fy=raw[i][1]/CS, cx=Math.round(fx), cy=Math.round(fy);
+    let best=null;
+    for(let r=0; r<14 && !best; r++){
+      for(let dx=-r;dx<=r;dx++) for(let dy=-r;dy<=r;dy++){
+        if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+        const k=(cx+dx)+","+(cy+dy); if(used.has(k)) continue;
+        const d=Math.hypot(cx+dx-fx, cy+dy-fy); if(!best || d<best.d) best={k,x:cx+dx,y:cy+dy,d};
+      }
+    }
+    used.add(best.k); GEO[i]=[best.x*CS, best.y*CS];
+  }
+}
+function route(A,B){
+  const h=CS/2, sx=B[0]>=A[0]?1:-1, sy=B[1]>=A[1]?1:-1;
+  const cA=[A[0]+sx*h, A[1]+sy*h], cB=[B[0]-sx*h, B[1]-sy*h];
+  return [A, cA, [cB[0],cA[1]], cB, B];
+}
+function plen(P){ let L=0; for(let i=1;i<P.length;i++) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); return L; }
+function pcut(P,f){
+  const L=plen(P)*Math.max(0,Math.min(1,f)); let acc=0; const out=[P[0]];
+  for(let i=1;i<P.length;i++){
+    const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+    if(acc+d>=L){ const q=lerp(P[i-1],P[i],d?(L-acc)/d:0); out.push(q); return [out,q]; }
+    acc+=d; out.push(P[i]);
+  }
+  return [out,P[P.length-1]];
+}
+function lampsOnPath(P){ const L=plen(P), n=Math.max(3,Math.round(L/0.0009)), out=[]; for(let j=1;j<=n;j++){ const f=j/(n+1); out.push({f,at:pcut(P,f)[1]}); } return out; }
+/* scale from the content words (the link words on the outskirts would squeeze the centre) */
+function robustR(){ const v=M.P.map((p,i)=>M.content[i]?Math.max(Math.abs(p[0]),Math.abs(p[1])):null).filter(x=>x!==null).sort((a,b)=>a-b); return Math.max(0.01, v.length ? v[Math.floor(v.length*0.9)] : 1); }
+function fitScale(){ SCALE=robustR(); }
+function houses(){
+  const fm = Math.log(1+M.fmaxAll);
+  return {type:"FeatureCollection", features:M.city.map((w,i)=>{
+    const f=M.c1.get(w)||0, [x,y]=GEO[i], s=0.0005;
+    return {type:"Feature", id:i, properties:{h: 40+520*Math.log(1+f)/fm},
+      geometry:{type:"Polygon",coordinates:[[[x-s,y-s],[x+s,y-s],[x+s,y+s],[x-s,y+s],[x-s,y-s]]]}};
+  })};
+}
+let EID = new Map();
+function streets(){
+  const feats=[];
+  for(const [k,c] of M.edges){
+    const [a,b]=k.split("_").map(Number);
+    if(!EID.has(k)) EID.set(k,EID.size);
+    feats.push({type:"Feature", id:EID.get(k), properties:{w:c}, geometry:{type:"LineString",coordinates:route(GEO[a],GEO[b])}});
+  }
+  return {type:"FeatureCollection", features:feats};
+}
+
+/* ---------- map ---------- */
+const map = new maplibregl.Map({
+  container:"map", attributionControl:false, center:[0,0], zoom:12.3, pitch:50, bearing:-18, maxPitch:70,
+  style:{version:8, sources:{}, layers:[{id:"bg",type:"background",paint:{"background-color":"#080c1c"}}]}
+});
+const grow = ["coalesce",["feature-state","grow"],0];
+const EMPTY = {type:"FeatureCollection",features:[]};
+function arrowImg(col){
+  const c=document.createElement("canvas"); c.width=c.height=48; const g=c.getContext("2d");
+  g.strokeStyle=col||"#fff6d8"; g.lineWidth=7; g.lineCap="round"; g.lineJoin="round";
+  g.beginPath(); g.moveTo(14,10); g.lineTo(32,24); g.lineTo(14,38); g.stroke();
+  return g.getImageData(0,0,48,48);
+}
+map.on("load", () => {
+  ["ground","grid","voreres","barris","h","s","lit","glow","lamps","trail","walker"].forEach(id=>map.addSource(id,{type:"geojson",data:EMPTY}));
+  map.addImage("arrow", arrowImg(), {pixelRatio:2});
+  map.addImage("arrow-dark", arrowImg("#3a4160"), {pixelRatio:2});
+  map.addLayer({id:"ground",type:"fill",source:"ground",paint:{"fill-color":"#0d1433"}});
+  map.addLayer({id:"grid",type:"line",source:"grid",paint:{"line-color":"#161d42","line-width":1}});
+  /* sidewalks: each block has a pavement ring in a lighter tone; the dark gap between blocks is the roadway */
+  map.addLayer({id:"voreres",type:"fill",source:"voreres",paint:{"fill-color":"#2e3970","fill-outline-color":"#6a79ba"}});
+  map.addLayer({id:"vorada",type:"line",source:"voreres",paint:{"line-color":"#7483c4","line-width":1.2,"line-opacity":0.9}});
+  map.addLayer({id:"barris-line",type:"line",source:"barris",layout:{"line-cap":"butt"},paint:{"line-color":"#d2dafc","line-opacity":0.85,"line-width":1.6,"line-dasharray":[3,2.5]}});
+  map.addLayer({id:"s-base",type:"line",source:"s",layout:{"line-cap":"round"},paint:{
+    "line-color":["case",[">",grow,0],"#8f9cff","#2f3a70"],"line-opacity":["case",[">",grow,0],0.95,0.85],
+    "line-width":1.3}});
+  map.addLayer({id:"lit-glow",type:"line",source:"lit",layout:{"line-cap":"round"},paint:{
+    "line-color":["match",["get","c"],"in","#3fc9b8","#ffb23c"],"line-blur":8,"line-opacity":["*",0.45,["get","p"]],"line-width":7}});
+  map.addLayer({id:"lamp-glow",type:"circle",source:"glow",paint:{
+    "circle-color":["match",["get","c"],"in","#6fe0d0","#ffc55a"],"circle-blur":1,"circle-pitch-alignment":"map",
+    "circle-radius":["interpolate",["exponential",2],["zoom"],11,3,13,9,14,15,15,26],"circle-opacity":["*",0.55,["get","p"]]}});
+  map.addLayer({id:"lit-core",type:"line",source:"lit",layout:{"line-cap":"round"},paint:{
+    "line-color":["match",["get","c"],"in","#b8fff4","#fff0c2"],"line-opacity":["min",0.9,["+",0.3,["get","p"]]],"line-width":1.8}});
+  map.addLayer({id:"arrows",type:"symbol",source:"lit",layout:{
+    "symbol-placement":"line","symbol-spacing":60,"icon-image":"arrow","icon-size":["+",0.7,["*",["get","p"],0.9]],
+    "icon-allow-overlap":true,"icon-ignore-placement":true,"icon-rotation-alignment":"map","icon-pitch-alignment":"map"},
+    paint:{"icon-opacity":["min",1,["+",0.45,["get","p"]]]}});
+  map.addLayer({id:"trail",type:"line",source:"trail",layout:{"line-cap":"round","line-join":"round"},paint:{
+    "line-color":"#fff4cf","line-width":4,"line-dasharray":[1.5,1.2],"line-opacity":0.95}});
+  map.addLayer({id:"h",type:"fill-extrusion",source:"h",paint:{
+    "fill-extrusion-color":["case",
+      ["boolean",["feature-state","here"],false],"#ffffff",
+      [">",["coalesce",["feature-state","boost"],0],0],"#ffbf47",
+      ["boolean",["feature-state","sel"],false],"#ffffff",
+      ["boolean",["feature-state","nb"],false],"#6fe0d0",
+      ["boolean",["feature-state","seen"],false],"#ffe6a6",
+      ["boolean",["feature-state","dim"],false],"#161c3c",
+      ["boolean",["feature-state","nou"],false],"#3fb87a",
+      "#34407a"],
+    "fill-extrusion-height":["+",["get","h"],["*",["coalesce",["feature-state","boost"],0],320]],
+    "fill-extrusion-opacity":0.92,"fill-extrusion-vertical-gradient":true}});
+  map.addLayer({id:"lamp-dot",type:"circle",source:"lamps",paint:{
+    "circle-radius":["interpolate",["linear"],["zoom"],11,1.2,13,2.2,15,4],
+    "circle-color":["case",["==",["get","on"],1],["match",["get","c"],"in","#9ff3e8",["interpolate",["linear"],["get","p"],0,"#ffb23c",1,"#fffbe8"]],"#4a5590"],
+    "circle-stroke-width":["case",["==",["get","on"],1],1.5,0],"circle-stroke-color":"#ffcf6a"}});
+  map.addLayer({id:"walker-glow",type:"circle",source:"walker",paint:{
+    "circle-color":"#fff4cf","circle-blur":1,"circle-pitch-alignment":"map","circle-opacity":0.9,
+    "circle-radius":["interpolate",["exponential",2],["zoom"],11,6,13,16,15,60]}});
+  map.addLayer({id:"walker",type:"circle",source:"walker",paint:{
+    "circle-color":"#ffffff","circle-radius":7,"circle-stroke-color":"#ffbf47","circle-stroke-width":3}});
+  ["gs","gh","halo"].forEach(id=>map.addSource(id,{type:"geojson",data:EMPTY}));
+  map.addLayer({id:"gs",type:"line",source:"gs",layout:{"line-cap":"round","visibility":"none"},paint:{"line-color":"#2f3a70","line-opacity":0.8,"line-width":1.3}},"lit-glow");
+  map.addLayer({id:"halo",type:"circle",source:"halo",layout:{"visibility":"none"},paint:{"circle-color":"#ffc94d","circle-blur":0.9,"circle-opacity":0.75,"circle-pitch-alignment":"map",
+    "circle-radius":["interpolate",["exponential",2],["zoom"],11,10,13,34,15,120]}},"lit-core");
+  map.addLayer({id:"gh",type:"fill-extrusion",source:"gh",layout:{"visibility":"none"},paint:{
+    "fill-extrusion-color":["case",
+      ["boolean",["feature-state","here"],false],"#ffffff",
+      [">",["coalesce",["feature-state","boost"],0],0],"#ffbf47",
+      ["boolean",["feature-state","key"],false],"#ffd27a",
+      ["boolean",["feature-state","seen"],false],"#ffe6a6",
+      ["boolean",["feature-state","dim"],false],"#141a38",
+      "#2a3366"],
+    "fill-extrusion-height":["+",["get","h"],["*",["coalesce",["feature-state","boost"],0],380]],
+    "fill-extrusion-opacity":0.95}},"walker-glow");
+  map.on("zoomend",declutter);
+  map.on("rotate",()=>{ $("needle").style.transform=`rotate(${-map.getBearing()}deg)`; });
+  map.on("pitch",()=>{ $("vtop").textContent = map.getPitch()<10 ? "Vista 3D" : "Des de dalt"; });
+  map.on("click",e=>{
+    if(G.on) return;
+    const f=map.queryRenderedFeatures(e.point,{layers:["h"]})[0];
+    if(f) selectWord(f.id); else clearSel();
+  });
+  map.on("mouseenter","h",()=>map.getCanvas().style.cursor="pointer");
+  map.on("mouseleave","h",()=>map.getCanvas().style.cursor="");
+  paintSkin(SKIN);
+  setup(RECEPTES);
+});
+
+/* ---------- skins: dark night (default) and light ---------- */
+const SK = {
+  fosc:{bg:"#080c1c",ground:"#0d1433",grid:"#161d42",vor:"#2e3970",vorO:"#6a79ba",vorL:"#7483c4",bar:"#d2dafc",st:"#2f3a70",stGrow:"#8f9cff",
+        out:"#ffb23c",inn:"#3fc9b8",outC:"#fff0c2",inC:"#b8fff4",lampG:"#ffc55a",lampGin:"#6fe0d0",dotOff:"#4a5590",dotOn0:"#ffb23c",dotOn1:"#fffbe8",dotIn:"#9ff3e8",dotStroke:"#ffcf6a",
+        trail:"#fff4cf",here:"#ffffff",boost:"#ffbf47",sel:"#ffffff",nb:"#6fe0d0",seen:"#ffe6a6",dim:"#161c3c",nou:"#3fb87a",house:"#34407a",
+        walkG:"#fff4cf",walkS:"#ffbf47",arrow:"arrow",gHouse:"#2a3366",gDim:"#141a38",key:"#ffd27a",halo:"#ffc94d"},
+  clar:{bg:"#f3f1eb",ground:"#e9e6dd",grid:"#dcd7ca",vor:"#ffffff",vorO:"#c7c0ae",vorL:"#bdb6a3",bar:"#3f4458",st:"#9aa2b6",stGrow:"#2f6fe0",
+        out:"#f29a1a",inn:"#13a593",outC:"#c05f00",inC:"#0b7d70",lampG:"#ffb340",lampGin:"#3cc4b2",dotOff:"#cfcabd",dotOn0:"#f29a1a",dotOn1:"#c05f00",dotIn:"#13a593",dotStroke:"#c05f00",
+        trail:"#3a4160",here:"#1f2a5a",boost:"#f29a1a",sel:"#1f2a5a",nb:"#13a593",seen:"#f3c766",dim:"#e4e1d8",nou:"#3fa66a",house:"#b4bccf",
+        walkG:"#f29a1a",walkS:"#c05f00",arrow:"arrow-dark",gHouse:"#b4bccf",gDim:"#e4e1d8",key:"#e08a00",halo:"#ffb340"}
+};
+let SKIN = "fosc";
+try{ const v=localStorage.getItem("ciutat-skin"); if(v==="clar"||v==="fosc") SKIN=v; }catch(e){}
+function paintSkin(k){
+  const P=SK[k];
+  document.documentElement.setAttribute("data-skin",k);
+  $("skin").textContent = k==="fosc" ? "Clar" : "Fosc";
+  if(!map.getLayer("bg")) return;
+  const pp=(l,prop,v)=>{ if(map.getLayer(l)) map.setPaintProperty(l,prop,v); };
+  pp("bg","background-color",P.bg); pp("ground","fill-color",P.ground); pp("grid","line-color",P.grid);
+  pp("voreres","fill-color",P.vor); pp("voreres","fill-outline-color",P.vorO); pp("vorada","line-color",P.vorL);
+  pp("barris-line","line-color",P.bar);
+  pp("s-base","line-color",["case",[">",grow,0],P.stGrow,P.st]);
+  pp("lit-glow","line-color",["match",["get","c"],"in",P.inn,P.out]);
+  pp("lamp-glow","circle-color",["match",["get","c"],"in",P.lampGin,P.lampG]);
+  pp("lit-core","line-color",["match",["get","c"],"in",P.inC,P.outC]);
+  pp("lamp-dot","circle-color",["case",["==",["get","on"],1],["match",["get","c"],"in",P.dotIn,["interpolate",["linear"],["get","p"],0,P.dotOn0,1,P.dotOn1]],P.dotOff]);
+  pp("lamp-dot","circle-stroke-color",P.dotStroke);
+  if(map.getLayer("arrows")) map.setLayoutProperty("arrows","icon-image",P.arrow);
+  pp("trail","line-color",P.trail);
+  pp("h","fill-extrusion-color",["case",
+    ["boolean",["feature-state","here"],false],P.here,
+    [">",["coalesce",["feature-state","boost"],0],0],P.boost,
+    ["boolean",["feature-state","sel"],false],P.sel,
+    ["boolean",["feature-state","nb"],false],P.nb,
+    ["boolean",["feature-state","seen"],false],P.seen,
+    ["boolean",["feature-state","dim"],false],P.dim,
+    ["boolean",["feature-state","nou"],false],P.nou,
+    P.house]);
+  pp("gh","fill-extrusion-color",["case",
+    ["boolean",["feature-state","here"],false],P.here,
+    [">",["coalesce",["feature-state","boost"],0],0],P.boost,
+    ["boolean",["feature-state","key"],false],P.key,
+    ["boolean",["feature-state","seen"],false],P.seen,
+    ["boolean",["feature-state","dim"],false],P.gDim,
+    P.gHouse]);
+  pp("gs","line-color",P.st); pp("halo","circle-color",P.halo);
+  pp("walker-glow","circle-color",P.walkG); pp("walker","circle-stroke-color",P.walkS);
+}
+
+/* ---------- labels ---------- */
+let LBL = [];
+function makeLabels(){
+  LBL.forEach(l=>l.m.remove()); LBL=[];
+  M.city.forEach((w,i)=>{
+    const el=document.createElement("div"); el.className="lbl"; el.textContent=w;
+    LBL.push({el, m:new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(GEO[i]).addTo(map)});
+  });
+}
+function push(){
+  geo();
+  map.getSource("h").setData(houses());
+  map.getSource("s").setData(streets());
+  M.city.forEach((w,i)=>{ LBL[i].m.setLngLat(GEO[i]); LBL[i].el.classList.toggle("big",(M.c1.get(w)||0)>M.fmaxAll*0.2); });
+  const ord=M.city.map((_,i)=>i).sort((a,b)=>(M.c1.get(M.city[b])||0)-(M.c1.get(M.city[a])||0));
+  M.rank=new Array(M.n); ord.forEach((i,r)=>M.rank[i]=r);
+  ground(); drawBarris(); drawVoreres(); declutter();
+}
+/* neighbourhoods: groups of related words, found from the affinities the model has learned */
+const BCOL=["#5b8cff","#ff6fa8","#3fd0a0","#c58cff","#ffa95c","#59d4ff","#e7e36a"];
+let BAR=[], BLBL=[];
+function findBarris(){
+  /* average-linkage clustering of the content words on the similarity the model has learned (Lance-Williams update) */
+  const ids=M.city.map((_,i)=>i).filter(i=>M.content[i] && (M.c1.get(M.city[i])||0)>=2), m=ids.length;
+  if(m<4){ BAR=[]; M.bar=BAR; return; }
+  const S=new Float32Array(m*m);
+  for(let a=0;a<m;a++) for(let b=a+1;b<m;b++){ const v=M.sim[ids[a]*M.n+ids[b]]; S[a*m+b]=v; S[b*m+a]=v; }
+  const size=new Array(m).fill(1), alive=new Array(m).fill(true), mem=ids.map(i=>[i]), cap=M.n>300?30:18;
+  for(;;){
+    let best=0.13, ba=-1, bb=-1;
+    for(let a=0;a<m;a++){ if(!alive[a]) continue;
+      for(let b=a+1;b<m;b++){ if(!alive[b] || size[a]+size[b]>cap) continue; const v=S[a*m+b]; if(v>best){ best=v; ba=a; bb=b; } } }
+    if(ba<0) break;
+    const na=size[ba], nb=size[bb];
+    for(let k=0;k<m;k++){ if(!alive[k] || k===ba || k===bb) continue; const v=(na*S[ba*m+k]+nb*S[bb*m+k])/(na+nb); S[ba*m+k]=v; S[k*m+ba]=v; }
+    size[ba]+=nb; mem[ba]=mem[ba].concat(mem[bb]); alive[bb]=false;
+  }
+  BAR=mem.filter((x,i)=>alive[i] && x.length>=4).sort((a,b)=>b.length-a.length).slice(0, M.n>300?24:12)
+    .map((mm,k)=>({m:mm, col:BCOL[k%BCOL.length], name:mm.slice().sort((a,b)=>(M.c1.get(M.city[b])||0)-(M.c1.get(M.city[a])||0))[0]}));
+  M.bar = BAR;
+}
+function hull(pts){
+  pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), lo=[], up=[];
+  for(const p of pts){ while(lo.length>=2 && cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p); }
+  for(const p of pts.slice().reverse()){ while(up.length>=2 && cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }
+  return lo.slice(0,-1).concat(up.slice(0,-1));
+}
+function drawBarris(){
+  if(!map.getSource("barris")) return;
+  /* each neighbourhood is outlined by a dashed line around its blocks */
+  const feats=[], h=CS*0.42;
+  BAR.forEach(b=>{
+    const pts=[]; b.m.forEach(i=>{ const [x,y]=GEO[i]; pts.push([x-h,y-h],[x+h,y-h],[x+h,y+h],[x-h,y+h]); });
+    const H=hull(pts); H.push(H[0]);
+    feats.push({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:H}});
+  });
+  BLBL.forEach(m=>m.getElement().hidden=true);
+  map.getSource("barris").setData({type:"FeatureCollection",features:feats});
+}
+/* big cities: at low zoom only the most frequent words keep their name */
+function declutter(){
+  if(!M || !LBL.length || !M.rank) return;
+  const z=map.getZoom(), lim = M.n<=180 ? 1e9 : z<12.8 ? 90 : z<13.6 ? 200 : z<14.3 ? 380 : 1e9;
+  LBL.forEach((l,i)=>l.el.classList.toggle("far", M.rank[i]>=lim));
+}
+function drawVoreres(){
+  if(!map.getSource("voreres")) return;
+  const v=CS*0.4;
+  map.getSource("voreres").setData({type:"FeatureCollection",features:GEO.map(([x,y])=>({type:"Feature",properties:{},
+    geometry:{type:"Polygon",coordinates:[[[x-v,y-v],[x+v,y-v],[x+v,y+v],[x-v,y+v],[x-v,y-v]]]}}))});
+}
+function ground(pts){
+  pts = pts || GEO;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  pts.forEach(([x,y])=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); });
+  const pad=0.005, st=CS, o=CS/2;
+  x0=Math.floor((x0-pad)/st)*st+o; y0=Math.floor((y0-pad)/st)*st+o; x1=Math.ceil((x1+pad)/st)*st+o; y1=Math.ceil((y1+pad)/st)*st+o;
+  map.getSource("ground").setData({type:"Feature",geometry:{type:"Polygon",coordinates:[[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]]}});
+  const L=[];
+  for(let x=x0;x<=x1+1e-9;x+=st) L.push({type:"Feature",geometry:{type:"LineString",coordinates:[[x,y0],[x,y1]]}});
+  for(let y=y0;y<=y1+1e-9;y+=st) L.push({type:"Feature",geometry:{type:"LineString",coordinates:[[x0,y],[x1,y]]}});
+  map.getSource("grid").setData({type:"FeatureCollection",features:L});
+}
+function frame(dur){
+  const b=new maplibregl.LngLatBounds(); GEO.forEach((g,i)=>{ if(!M || M.content[i] || !M.pass) b.extend(g); });
+  map.fitBounds(b,{padding:{top:matchMedia("(max-width:820px)").matches?60:100,bottom:50,left:30,right:30},pitch:50,bearing:-18,duration:dur??1000});
+}
+
+/* ---------- training, step by step ---------- */
+let busy = false;
+function setup(text){
+  stopAuto(); clearLights(); clearSel(); resetWalk();
+  EID = new Map(); M = newModel(text); BAR = [];
+  if(M.n < 8){ $("tnow").innerHTML = "Cal més text: unes quantes frases amb paraules que es repeteixin."; return; }
+  SCALE = 1; geo(); makeLabels(); push(); frame(0);
+  $("prog").style.width = "0%";
+  $("tnow").innerHTML = `La ciutat està buida de coneixement: <b>${M.n}</b> edificis iguals, en quadrícula, i <b>cap carrer</b>. El model encara no sap quina paraula va amb quina.<span class="q">Prem «Entrena una passada» per començar a llegir.</span>`;
+  $("tmeta").textContent = `0 de ${PASSES} passades · ${M.T.length} paraules per llegir`;
+  THEMES.receptes.text = RECEPTES; THEMES.receptes.afinar = AFINAR;
+  const th = Object.values(THEMES).find(t=>t.text===text);
+  MA = M; M.name = th ? th.name : "el teu text"; $("ft").disabled = true; $("fttxt").value = th ? th.afinar : AFINAR;
+  renderPresets(th ? th.presets : PRESETS);
+  document.querySelectorAll("#themes .chip").forEach(b=>b.classList.toggle("on", !!th && b.dataset.k===Object.keys(THEMES).find(k=>THEMES[k]===th)));
+  status(`Abans d'entrenar · <b>${M.n}</b> edificis iguals · 0 carrers`);
+  $("nbs").innerHTML = `<div class="meta">Encara no hi ha barris: totes les paraules estan on les ha posat l'atzar.</div>`;
+  $("tab-nit").disabled = true; tab("obres");
+  ["pass","all"].forEach(b=>$(b).disabled=false);
+}
+function trainPass(done){
+  if(busy || M.pass>=M.cuts.length){ done&&done(); return; }
+  busy = true; ["pass","all","restart"].forEach(b=>$(b).disabled=true);
+  clearSel();
+  const from = M.pos, to = M.cuts[M.pass];
+  const edgesBefore = M.edges.size;
+  const grown = feed(to); sims(); findBarris(); M.pass++;
+  setGrow(grown);
+  const top = [...grown.entries()].filter(e=>{const [a,b]=e[0].split("_").map(Number);return M.content[a]&&M.content[b];}).sort((a,b)=>b[1]-a[1])[0];
+  const snippet = join(M.T.slice(from, Math.min(to, from+28)));
+  const lab = M.pass>M.base ? `Afinament ${M.pass-M.base} de ${M.cuts.length-M.base}` : `Passada ${M.pass} de ${M.base}`;
+  $("tnow").innerHTML = `<b>${lab}.</b> El model ha llegit ${to-from} paraules més. Els carrers que s'eixamplen en aquesta passada brillen en blau: són els pesos que canvien. Els edificis creixen segons quantes vegades ha vist cada paraula, i les paraules afins s'acosten.${top?`<br>Carrer que més ha crescut: <b>${esc(M.city[+top[0].split("_")[0]])} → ${esc(M.city[+top[0].split("_")[1]])}</b>.`:""}<span class="q">«${esc(snippet)}…»</span>`;
+  $("tmeta").textContent = `${lab} · ${M.pos} de ${M.T.length} paraules llegides · ${M.edges.size} carrers (${M.edges.size-edgesBefore} de nous)`;
+  $("prog").style.width = (100*M.pass/M.cuts.length)+"%";
+  status(`Entrenant · ${lab} · <b>${M.edges.size}</b> carrers`);
+  const frames = reduced ? 1 : 45; let fr = 0;
+  const startScale = SCALE;
+  const tick = () => {
+    fr++;
+    layout(reduced ? 120 : 3);
+    const target = robustR();
+    SCALE = startScale + (target-startScale)*fr/frames;
+    push();
+    if(fr<frames) requestAnimationFrame(tick);
+    else { busy=false; ["pass","all","restart"].forEach(b=>$(b).disabled=false); frame(600); afterPass(); done&&done(); }
+  };
+  requestAnimationFrame(tick);
+}
+function afterPass(){
+  showProbes();
+  $("tab-nit").disabled = false;
+  if(M.pass>=M.cuts.length){
+    ["pass","all"].forEach(b=>$(b).disabled=true);
+    setGrow(new Map()); $("ft").disabled=false;
+    $("tnow").innerHTML += M.pass>M.base
+      ? `<br><br><b>Afinament acabat.</b> La ciutat ha conservat el que sabia i hi ha afegit el que deia el text nou. Ves a «De nit» i torna a fer la pregunta.`
+      : `<br><br><b>Ciutat acabada.</b> A partir d'ara els carrers ja no canvien. Ves a «De nit» per fer preguntes, o afina-la amb un text nou.`;
+    status(`Ciutat construïda · <b>${M.n}</b> edificis · <b>${M.edges.size}</b> carrers`);
+  }
+}
+let GROW = [];
+function setGrow(grown){
+  GROW.forEach(id=>map.setFeatureState({source:"s",id},{grow:0})); GROW=[];
+  map.getSource("s").setData(streets());
+  for(const k of grown.keys()){ const id=EID.get(k); if(id!==undefined){ map.setFeatureState({source:"s",id},{grow:1}); GROW.push(id); } }
+}
+function trainAll(){
+  const go = () => { if(M.pass<M.cuts.length) trainPass(()=>setTimeout(go,150)); };
+  go();
+}
+function showProbes(){
+  const probe = M.city.filter((w,i)=>M.content[i] && M.c1.get(w)).sort((a,b)=>M.c1.get(b)-M.c1.get(a)).slice(0,6);
+  const rows = probe.map(w=>{
+    const i=M.idx.get(w), nb=M.nb[i].map(([j])=>M.city[j]);
+    return `<div><b>${esc(w)}</b> → <span>${nb.length?nb.map(esc).join(", "):"encara sense veïns"}</span></div>`;
+  });
+  $("nbs").innerHTML = rows.join("") || `<div class="meta">Encara no hi ha prou text per formar barris.</div>`;
+}
+let SEL = [], selRaf = 0;
+function clearSel(){
+  if(!M) return;
+  cancelAnimationFrame(selRaf);
+  const had = SEL.length>0;
+  SEL.forEach(i=>{ map.setFeatureState({source:"h",id:i},{sel:false,nb:false,boost:0}); LBL[i]&&LBL[i].el.classList.remove("sel","nbr","cand"); }); SEL=[];
+  if(had){
+    if(map.getSource("lit")) ["lit","glow","lamps"].forEach(x=>map.getSource(x).setData(EMPTY));
+    LBL.forEach(l=>l.el.classList.remove("off"));
+    M.city.forEach((_,i)=>map.setFeatureState({source:"h",id:i},{dim:false}));
+  }
+  if($("selinfo")) $("selinfo").innerHTML = "";
+}
+/* training tab: touching a building lights its continuity (the streets that leave it and the ones that arrive) */
+function selectWord(i){
+  if(walkActive() || busy || $("sec-obres").hidden) return;
+  clearSel();
+  const w = M.city[i];
+  if(!M.pass){ status("Primer entrena alguna passada: encara no hi ha carrers"); return; }
+  const out=[], inc=[];
+  for(const [k,c] of M.edges){
+    const [a,b]=k.split("_").map(Number);
+    if(a===i) out.push([b,c]); else if(b===i) inc.push([a,c]);
+  }
+  out.sort((x,y)=>y[1]-x[1]); inc.sort((x,y)=>y[1]-x[1]);
+  const O=out.slice(0,8), I=inc.slice(0,6);
+  const totO=out.reduce((s,x)=>s+x[1],0)||1, mx=Math.max(1,...O.map(x=>x[1]),...I.map(x=>x[1]));
+  map.setFeatureState({source:"h",id:i},{sel:true}); LBL[i].el.classList.add("sel"); SEL.push(i);
+  O.forEach(([j,c])=>{ map.setFeatureState({source:"h",id:j},{boost:Math.min(0.6,0.15+0.45*c/mx)}); LBL[j].el.classList.add("cand"); SEL.push(j); });
+  I.forEach(([j])=>{ if(O.some(o=>o[0]===j)) return; map.setFeatureState({source:"h",id:j},{nb:true}); LBL[j].el.classList.add("nbr"); SEL.push(j); });
+  const keep=new Set(SEL);
+  M.city.forEach((_,k)=>{ const on=keep.has(k); LBL[k].el.classList.toggle("off",!on); map.setFeatureState({source:"h",id:k},{dim:!on}); });
+  const L=[
+    ...O.map(([j,c])=>{ const P=route(GEO[i],GEO[j]); return {A:GEO[i],B:GEO[j],path:P,c:"out",p:Math.min(0.45,0.15+0.3*c/mx),lamps:lampsOnPath(P).filter((_,k)=>k%3===1)}; }),
+    ...I.map(([j,c])=>{ const P=route(GEO[j],GEO[i]); return {A:GEO[j],B:GEO[i],path:P,c:"in",p:Math.min(0.45,0.15+0.3*c/mx),lamps:lampsOnPath(P).filter((_,k)=>k%3===1)}; })
+  ];
+  const pct=c=>Math.round(100*c/totO);
+  $("selinfo").innerHTML = `<b>«${esc(w)}»</b> ha sortit ${M.c1.get(w)||0} vegades.`
+    + (O.length?`<br>Després hi pot venir (carrers que en surten): ${O.map(([j,c])=>`<b>${esc(M.city[j])}</b> ${pct(c)} %`).join(", ")}${out.length>O.length?", …":""}.`:"<br>No en surt cap carrer cap a paraules de la ciutat.")
+    + (I.length?`<br><span style="color:var(--nb)">Abans hi sol anar</span>: ${I.map(([j])=>esc(M.city[j])).join(", ")}.`:"");
+  status(`Continuïtat de «${esc(w)}» · <b>${O.length}</b> carrers de sortida`);
+  map.easeTo({center:GEO[i], zoom:Math.max(map.getZoom(),13), duration:reduced?0:700});
+  if(reduced){ drawLines(L,1); return; }
+  const t0=performance.now(), D=900;
+  const tick=now=>{ const t=(now-t0)/D; drawLines(L,ease(Math.min(1,t))); if(t<1) selRaf=requestAnimationFrame(tick); };
+  selRaf=requestAnimationFrame(tick);
+}
+
+/* ---------- inference, step by step ---------- */
+function dist(ctx, T, pl){
+  pl = pl || 0;
+  /* the model looks back as many words as its memory allows (up to 4) and trusts the longest match most */
+  const n=ctx.length, a=ctx[n-1], K=Math.min(4, winN(), n);
+  const maps=[null,M.n2,M.n3,M.n4,M.n5], W=[0,0.08,0.17,0.3,0.45], ord=[];
+  for(let k=1;k<=K;k++){ const m=maps[k].get(ctx.slice(n-k).join(" ")); if(m){ const sum=[...m.values()].reduce((x,y)=>x+y,0); ord.push({k,m,sum,w:W[k]}); } }
+  let cand = new Set(); ord.forEach(o=>o.m.forEach((_,c)=>cand.add(c)));
+  const known = cand.size>0;
+  const wsum = ord.reduce((x,o)=>x+o.w,0)||1;
+  if(!known) cand = new Set([...M.c1.entries()].sort((x,y)=>y[1]-x[1]).slice(0,120).map(e=>e[0]));
+  const recent = ctx.slice(-winN()).filter(w=>!STOP.has(w) && M.idx.has(w)).map(w=>M.idx.get(w));
+  /* long memory: the content words still in memory vote for the paragraphs where they appeared */
+  const dw = new Map(); let dmax = 0;
+  /* the question weighs three times more than the words the model has generated; rare words weigh more than common ones */
+  const w0 = Math.max(0, ctx.length-winN());
+  for(let i=w0;i<ctx.length;i++){ const sd=M.wd.get(ctx[i]); if(!sd) continue; const vote=(i<pl?3:1)/sd.size;
+    sd.forEach(d=>{ const v=(dw.get(d)||0)+vote; dw.set(d,v); if(v>dmax) dmax=v; }); }
+  const topic = c => { const sd=M.wd.get(c); if(!sd || !dmax) return 0; let b=0; sd.forEach(d=>{ const v=(dw.get(d)||0)/dmax; if(v>b) b=v; }); return b; };
+  /* avoid repeating a stretch already said (a light repetition penalty) */
+  const said=new Set(); for(let i=3;i<n;i++) said.add(ctx.slice(i-3,i+1).join(" "));
+  const tail=ctx.slice(-3).join(" ");
+  const tot = M.pos, out=[];
+  for(const c of cand){
+    const p1=(M.c1.get(c)||0)/tot;
+    let s = known ? 0.95*ord.reduce((x,o)=>x+o.w*(o.m.get(c)||0)/o.sum,0)/wsum + 0.05*p1 : p1;
+    if(dmax && !STOP.has(c) && isWord(c)){ const tp=topic(c); s *= tp>=0.85 ? 1.5 : 0.05 + 0.6*tp**4; }
+    let cx=0; const ci=M.idx.get(c);
+    if(ci!==undefined && recent.length){ for(const r of recent) cx+=M.sim[ci*M.n+r]; cx/=recent.length; }
+    if(!known && STOP.has(c)) s*=0.4;
+    s *= 1+2*cx;
+    if(c===a) s*=0.2;
+    if(n>=3 && said.has(tail+" "+c)) s*=0.12;
+    out.push({w:c,s});
+  }
+  let z=0; out.forEach(o=>{o.p=Math.pow(o.s,1/T); z+=o.p;}); out.forEach(o=>o.p/=z);
+  out.sort((x,y)=>y.p-x.p);
+  return {list:out, known};
+}
+function sample(list){ let r=rnd(), acc=0; for(const o of list){ acc+=o.p; if(r<=acc) return o.w; } return list[0].w; }
+
+let BOOST=[], ctx=[], gen=[], path=[], phase="idle", cur=null, autoOn=false, timer=null, started="", anim=false, LINES=[], raf=0;
+const walkActive = () => phase!=="idle";
+const ease = t => t<.5 ? 2*t*t : 1-((-2*t+2)**2)/2;
+const lerp = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+const brg = (a,b) => Math.atan2(b[0]-a[0], b[1]-a[1])*180/Math.PI;
+function clearLights(){
+  cancelAnimationFrame(raf); anim=false;
+  if(!map.getSource("lit")) return;
+  ["lit","glow","lamps"].forEach(s=>map.getSource(s).setData(EMPTY));
+  BOOST.forEach(id=>{ map.setFeatureState({source:"h",id},{boost:0}); LBL[id]&&LBL[id].el.classList.remove("cand"); }); BOOST=[];
+  LINES=[];
+}
+/* lit streets: one line per (word of the route -> candidate), with lamps placed along it */
+function buildLines(list){
+  const last = [...ctx].reverse().find(t=>M.idx.has(t)), recent = last ? [last] : [], L=[];
+  list.slice(0,6).forEach(o=>{
+    const ci=M.idx.get(o.w); if(ci===undefined) return;
+    recent.forEach((r,k)=>{
+      const ri=M.idx.get(r); if(ri===undefined || ri===ci) return;
+      if(!EID.has(ri+"_"+ci)) return;
+      const wgt=o.p*(k===recent.length-1?1:0.35*(k+1)/recent.length);
+      const p=Math.min(0.6, 0.1+wgt*1.1);
+      const A=GEO[ri], B=GEO[ci], len=Math.hypot(B[0]-A[0],B[1]-A[1]);
+      const path=route(A,B), lamps=lampsOnPath(path);
+      L.push({A,B,p,ci,w:o.w,lamps,path});
+    });
+  });
+  return L;
+}
+function lampsOn(A,B){
+  const len=Math.hypot(B[0]-A[0],B[1]-A[1]), n=Math.max(3,Math.round(len/0.0009)), out=[];
+  for(let j=1;j<=n;j++){ const f=j/(n+1); out.push({f, at:lerp(A,B,f)}); }
+  return out;
+}
+function drawLines(L, t, lampT){
+  if(lampT===undefined) lampT=t;
+  const lit=[], glow=[], lamps=[];
+  L.forEach(l=>{
+    const reach=Math.min(1,t);
+    if(reach>0.02) lit.push({type:"Feature",properties:{p:l.p,c:l.c||"out"},geometry:{type:"LineString",coordinates:l.path?pcut(l.path,reach)[0]:[l.A,lerp(l.A,l.B,reach)]}});
+    l.lamps.forEach(m=>{
+      const on = m.f<=Math.min(1,lampT);
+      lamps.push({type:"Feature",properties:{on:on?1:0,p:l.p,c:l.c||"out"},geometry:{type:"Point",coordinates:m.at}});
+      if(on) glow.push({type:"Feature",properties:{p:l.p,c:l.c||"out"},geometry:{type:"Point",coordinates:m.at}});
+    });
+  });
+  map.getSource("lit").setData({type:"FeatureCollection",features:lit});
+  map.getSource("glow").setData({type:"FeatureCollection",features:glow});
+  map.getSource("lamps").setData({type:"FeatureCollection",features:lamps});
+}
+function light(list, done){
+  clearLights();
+  list.slice(0,6).forEach(o=>{
+    const ci=M.idx.get(o.w); if(ci===undefined) return;
+    map.setFeatureState({source:"h",id:ci},{boost:Math.min(1,o.p*1.4)}); BOOST.push(ci); LBL[ci].el.classList.add("cand");
+  });
+  involved();
+  map.getSource("trail").setData(EMPTY);
+  LINES = buildLines(list);
+  aim(list);
+  if(reduced || !LINES.length){ drawLines(LINES,1); done&&done(); return; }
+  anim=true; const t0=performance.now(), D=1100;
+  const tick=now=>{ const t=(now-t0)/D; drawLines(LINES,ease(Math.min(1,t))); if(t<1) raf=requestAnimationFrame(tick); else { anim=false; done&&done(); } };
+  raf=requestAnimationFrame(tick);
+}
+/* camera: stand at the current house, look toward the brightest candidates */
+function aim(list){
+  const here=[...ctx].reverse().find(t=>M.idx.has(t)); if(here===undefined) return;
+  const A=GEO[M.idx.get(here)];
+  const T=list.slice(0,4).map(o=>M.idx.get(o.w)).filter(i=>i!==undefined).map(i=>GEO[i]);
+  if(!T.length){ map.easeTo({center:A,zoom:13.6,pitch:58,duration:900}); return; }
+  const b=new maplibregl.LngLatBounds(A,A); T.forEach(p=>b.extend(p));
+  const bearing=brg(A,T[0]);
+  const cam=map.cameraForBounds(b,{bearing,padding:{top:90,bottom:60,left:50,right:50},maxZoom:14.6});
+  map.easeTo({center:cam.center,zoom:Math.min(cam.zoom,14.6),bearing,pitch:60,duration:reduced?0:1000});
+}
+/* the walker: a light that travels along the chosen street */
+function walkTo(w, done){
+  const ci=M.idx.get(w), here=[...ctx].reverse().find(t=>M.idx.has(t));
+  if(ci===undefined || here===undefined){ done(); return; }
+  const A=GEO[M.idx.get(here)], B=GEO[ci];
+  const keep=LINES.filter(l=>l.ci===ci && l.A===A);
+  BOOST.filter(id=>id!==ci).forEach(id=>{ map.setFeatureState({source:"h",id},{boost:0}); LBL[id].el.classList.remove("cand"); });
+  BOOST=BOOST.filter(id=>id===ci); involved();
+  const RP=route(A,B);
+  LINES=keep.length?keep.map(l=>({...l,p:0.6})):[{A,B,p:0.6,ci,path:RP,lamps:lampsOnPath(RP)}]; drawLines(LINES,1,0);
+  M.city.forEach((_,i)=>{ if(i!==ci){ map.setFeatureState({source:"h",id:i},{seen:false}); LBL[i].el.classList.remove("seen"); } });
+  const bearing=brg(A,B);
+  map.easeTo({center:lerp(A,B,0.7),bearing,pitch:62,zoom:Math.max(13.4,Math.min(map.getZoom(),14.4)),duration:reduced?0:1300});
+  if(reduced){ done(); return; }
+  anim=true; const t0=performance.now(), D=1300;
+  const tick=now=>{
+    const t=Math.min(1,(now-t0)/D), [part,P]=pcut(RP,ease(t));
+    map.getSource("walker").setData({type:"Feature",geometry:{type:"Point",coordinates:P}});
+    map.getSource("trail").setData({type:"Feature",geometry:{type:"LineString",coordinates:part.length>1?part:[A,A]}});
+    drawLines(LINES,1,ease(t));
+    if(t<1) raf=requestAnimationFrame(tick); else { anim=false; done(); }
+  };
+  raf=requestAnimationFrame(tick);
+}
+const shown = w => w==="."?"(punt)":w===","?"(coma)":w;
+function showCands(list, win){
+  $("cands").innerHTML = list.slice(0,6).map(o=>`<div class="cand${o.w===win?" win":""}"><span class="w">${esc(shown(o.w))}</span><div class="t"><div style="width:${(100*o.p/list[0].p).toFixed(0)}%"></div></div><span class="v">${Math.round(o.p*100)}%</span></div>`).join("");
+}
+function showOut(){
+  const pre = ctx.slice(0, ctx.length-gen.length); let prev = pre[pre.length-1]||"";
+  const parts = gen.map(t=>{ const sp=(!isWord(t)||prev.endsWith("'")||!prev)?"":" "; prev=t; return `<span class="g">${sp}${esc(t)}</span>`; });
+  $("out").innerHTML = `<span class="p">${esc(join(pre))}</span>`+parts.join("");
+  banner(pre); involved();
+}
+/* response banner at the top of the map */
+let shownLen = 0;
+const winN = () => +$("win").value;
+function banner(pre){
+  const b=$("banner");
+  if(!INF || !ctx.length){ b.hidden=true; shownLen=0; return; }
+  b.hidden=false;
+  const N=winN(), start=ctx.length-N; let prev="";
+  const from=Math.max(0,ctx.length-48);
+  const html=(from?"… ":"")+ctx.map((t,k)=>{
+    if(k<from) return "";
+    const sp=(k===0||!isWord(t)||prev.endsWith("'"))?"":" "; prev=t;
+    const isGen=k>=pre.length, cls=(k<start?"gone ":"")+(isGen?"g":"p")+(isGen&&k===ctx.length-1&&gen.length>shownLen?" new":"");
+    return `<span class="${cls}">${sp}${esc(t)}</span>`;
+  }).join("");
+  shownLen=gen.length;
+  b.innerHTML=`<small>Resposta del model · memòria: les últimes ${N} paraules (les ratllades ja no compten)</small>${html}`;
+}
+/* during inference only the words taking part are shown */
+let INF = false;
+function involved(){
+  if(!M || !LBL.length) return;
+  const W=new Set(); ctx.slice(-winN()).forEach(t=>{ const i=M.idx.get(t); if(i!==undefined) W.add(i); });
+  const on=new Set([...BOOST,...W]);
+  const filter = INF && on.size>0;
+  M.city.forEach((_,i)=>{
+    const keep = !filter || on.has(i), mem = INF && W.has(i);
+    LBL[i].el.classList.toggle("off", !keep);
+    LBL[i].el.classList.toggle("seen", mem);
+    map.setFeatureState({source:"h",id:i},{dim:!keep, seen:mem});
+  });
+  if(map.getLayer("s-base")) map.setPaintProperty("s-base","line-opacity", filter ? ["case",[">",grow,0],0.95,0.25] : ["case",[">",grow,0],0.95,0.85]);
+}
+function setInf(on){
+  INF=on; $("intro").hidden=on;
+  if(map.getLayer("barris-line")){ map.setPaintProperty("barris-line","line-opacity",on?0.25:0.9); }
+  $("map").classList.toggle("inf",on);
+  if(!on){ $("banner").hidden=true; shownLen=0; }
+  involved();
+}
+function setHere(w, fly){
+  M.city.forEach((_,i)=>{ map.setFeatureState({source:"h",id:i},{here:false}); LBL[i].el.classList.remove("here"); });
+  const i=M.idx.get(w); if(i===undefined) return;
+  map.setFeatureState({source:"h",id:i},{here:true,seen:true}); LBL[i].el.classList.add("here","seen");
+  path.push(GEO[i]);
+  map.getSource("trail").setData({type:"Feature",geometry:{type:"LineString",coordinates:path.length>1?route(path[path.length-2],path[path.length-1]):[GEO[i],GEO[i]]}});
+  map.getSource("walker").setData({type:"Feature",geometry:{type:"Point",coordinates:GEO[i]}});
+  if(fly) map.easeTo({center:GEO[i],duration:900,zoom:Math.max(map.getZoom(),13.4),pitch:60});
+}
+function resetWalk(keepAuto){
+  if(!keepAuto) stopAuto();
+  clearLights();
+  if(M && LBL.length) M.city.forEach((_,i)=>{ map.setFeatureState({source:"h",id:i},{seen:false,here:false}); LBL[i].el.classList.remove("seen","here","cand"); });
+  path=[]; ctx=[]; gen=[]; phase="idle"; cur=null; started="";
+  if(map.getSource("trail")){ map.getSource("trail").setData(EMPTY); map.getSource("walker").setData(EMPTY); }
+  $("out").innerHTML=""; $("cands").innerHTML=""; $("warn").innerHTML="";
+  BOOST=[]; $("banner").hidden=true; shownLen=0; involved();
+  $("next").textContent="Encén els fanals"; $("next").disabled=false;
+  $("inow").innerHTML = `Escriu o tria l'inici d'una frase i prem <b>Encén els fanals</b>. Res es mou fins que tu ho diguis.`;
+}
+function begin(){
+  resetWalk(true); clearSel();
+  seed = 777 + Math.floor(Math.random()*1000);
+  started = $("prompt").value; ctx = tok(started);
+  if(!ctx.length) return false;
+  const unk=[...new Set(ctx.filter(t=>isWord(t) && !M.c1.has(t)))];
+  let w="";
+  if(unk.length) w+=`<div class="warn">${unk.map(u=>"«"+esc(u)+"»").join(", ")} no surt als textos llegits: a la ciutat no hi ha cap edifici amb aquest nom. El model seguirà la llum igualment i s'inventarà el camí.</div>`;
+  if(ctx.includes("paella") && M.c1.has("paella")) w+=`<div class="warn">Als textos, «paella» només surt com a estri de cuina («a la paella»), no com a plat. El model no sap fer una paella: seguirà els carrers que coneix.</div>`;
+  if(M.pass<M.cuts.length) w+=`<div class="warn">La ciutat només està entrenada ${M.pass} de ${M.cuts.length} passades: hi ha menys carrers i el model sap menys coses.</div>`;
+  $("warn").innerHTML=w;
+  ctx.forEach(t=>{ const i=M.idx.get(t); if(i!==undefined){ map.setFeatureState({source:"h",id:i},{seen:true}); LBL[i].el.classList.add("seen"); path.push(GEO[i]); } });
+  const last=[...ctx].reverse().find(t=>M.idx.has(t));
+  if(last){ path.pop(); setHere(last,true); }
+  showOut(); phase="light";
+  return true;
+}
+function step(){
+  if(busy || anim) return;
+  if(phase==="done" || phase==="idle" || $("prompt").value!==started){ if(!begin()) return; }
+  if(phase==="light"){
+    cur = dist(ctx, +$("temp").value, ctx.length-gen.length);
+    light(cur.list); showCands(cur.list);
+    const N=winN(), gone = ctx.length>N ? ctx[ctx.length-N-1] : null;
+    const goneTxt = gone && isWord(gone) ? `<br><span style="color:var(--mute)">«${esc(gone)}» acaba de sortir de la memòria: ja no compta.</span>` : "";
+    const top=cur.list[0], recent="«"+esc([...ctx].reverse().find(t=>M.idx.has(t))||ctx[ctx.length-1])+"»";
+    $("inow").innerHTML = (cur.known
+      ? `La paraula ${recent} encén els fanals dels carrers que en surten: un carrer per cada paraula que hi podria anar al darrere. El carrer cap a <b>«${esc(shown(top.w))}»</b> és el que més brilla (${Math.round(top.p*100)} %).`
+      : `Des de ${recent} no surt cap carrer conegut. <b>Cap carrer brilla clarament</b>: el model dubta, però triarà igualment.`) + goneTxt;
+    status(cur.known?`Fanals encesos`:`<b>Cap carrer clar</b>`);
+    phase="choose"; $("next").textContent="Tria el carrer";
+  } else if(phase==="choose"){
+    const w = sample(cur.list);
+    showCands(cur.list, w);
+    const wasTop = w===cur.list[0].w;
+    const end = (w==="." && gen.filter(t=>t===".").length+1>=FRASES && gen.length>=4) || gen.length+1>=MAXSTEPS;
+    $("inow").innerHTML = `El model va cap a <b>«${esc(shown(w))}»</b>${wasTop?", pel carrer més il·luminat":", que no era el carrer més il·luminat: és l'efecte de la temperatura"}. Segueix la llum que avança pel carrer.`;
+    status(`Caminant cap a «${esc(shown(w))}»`);
+    $("next").disabled = true;
+    phase="walking";
+    walkTo(w, ()=>{
+      clearLights();
+      ctx.push(w); gen.push(w); showOut(); setHere(w,false);
+      $("next").disabled = false;
+      $("inow").innerHTML = (M.idx.has(w) ? `Ja som a <b>«${esc(shown(w))}»</b>. La paraula s'afegeix al recorregut (la línia de punts).` : `El model ha triat <b>${esc(shown(w))}</b>: és un signe o una paraula sense edifici, així que s'afegeix al text però el recorregut continua des del mateix lloc.`) + `${end?`<br><br><b>Resposta acabada.</b> Prova una altra frase o canvia la temperatura.`:` Ara tornarem a encendre fanals des d'aquí.`}`;
+      status(end?`Resposta acabada · <b>${gen.length}</b> paraules`:`A «${esc(shown(w))}»`);
+      if(end){ phase="done"; $("next").textContent="Nova frase"; stopAuto(); setTimeout(()=>frame(),700); }
+      else { phase="light"; $("next").textContent="Encén els fanals"; }
+    });
+  }
+}
+function stopAuto(){ autoOn=false; clearTimeout(timer); $("auto").textContent="Automàtic"; }
+function toggleAuto(){
+  if(autoOn){ stopAuto(); return; }
+  autoOn=true; $("auto").textContent="Atura";
+  if(phase==="done") begin();
+  const go=()=>{ if(!autoOn) return; step(); if(phase==="done"){ stopAuto(); return; } timer=setTimeout(go, 700); };
+  go();
+}
+
+/* ---------- fine-tuning: add a new text to a city that is already built ---------- */
+let MA = null, MB = null;
+function fineTune(extra){
+  if(busy || !M || M.pass<M.cuts.length) return;
+  if(tok(extra).filter(isWord).length < 15){ $("tnow").innerHTML="El text nou és massa curt: posa-hi unes quantes frases."; return; }
+  stopAuto(); clearLights(); clearSel(); resetWalk();
+  const old=M, oldEnd=old.T.length;
+  const nm=newModel(old.text+"\n\n"+extra);
+  let r=0.01; old.P.forEach(p=>r=Math.max(r,Math.abs(p[0]),Math.abs(p[1])));
+  const fresh=[];
+  nm.city.forEach((w,i)=>{ const j=old.idx.get(w);
+    if(j!==undefined) nm.P[i]=[...old.P[j]];
+    else { const a=rnd()*6.283; nm.P[i]=[Math.cos(a)*r*1.12, Math.sin(a)*r*1.12]; fresh.push(i); } });
+  M=nm; EID=new Map(); M.name=old.name;
+  feed(oldEnd); sims(); findBarris();
+  const ends=[]; M.T.forEach((t,i)=>{ if(t==="." && i>=oldEnd) ends.push(i+1); });
+  if(!ends.length || ends[ends.length-1]!==M.T.length) ends.push(M.T.length);
+  const FT=4, newLen=M.T.length-oldEnd, cuts=[];
+  for(let k=1;k<=FT;k++){ const goal=oldEnd+newLen*k/FT; cuts.push(ends.find(e=>e>=goal) || M.T.length); }
+  M.cuts=[...Array(old.base).fill(oldEnd), ...cuts]; M.base=old.base; M.pass=old.base;
+  MA=M; geo(); makeLabels(); push();
+  fresh.forEach(i=>{ map.setFeatureState({source:"h",id:i},{nou:true}); LBL[i].el.classList.add("nou"); });
+  ["pass","all"].forEach(b=>$(b).disabled=false); $("ft").disabled=true;
+  $("prog").style.width=(100*M.pass/M.cuts.length)+"%";
+  $("tnow").innerHTML=`<b>Afinament preparat.</b> La ciutat conserva tot el que sabia. El text nou porta ${newLen} paraules i <b>${fresh.length} edificis nous</b> (en verd, als afores). Prem «Entrena una passada»: només es llegirà el text nou, en ${FT} passades, i veuràs com s'eixamplen carrers que ja existien i com els edificis nous s'acosten als seus barris.`;
+  $("tmeta").textContent=`Afinament 0 de ${FT} · ${newLen} paraules noves per llegir`;
+  status(`Afinant · <b>${fresh.length}</b> edificis nous`);
+}
+/* ---------- a second city, trained on other texts ---------- */
+function trainSilent(text, name){
+  const keepM=M, keepB=BAR;
+  M=newModel(text); M.name=name;
+  feed(M.T.length); sims(); findBarris(); layout(260); M.pass=M.cuts.length;
+  const out=M; M=keepM; BAR=keepB; return out;
+}
+function showCity(m){
+  if(!m || m===M) return;
+  stopAuto(); clearLights(); clearSel(); resetWalk();
+  M=m; BAR=m.bar||[]; EID=new Map(); fitScale(); geo(); makeLabels(); push(); setGrow(new Map()); involved(); frame();
+  status(`Al mapa: la ciutat de ${esc(m.name)}`);
+}
+function answer(model, prompt){
+  const keep=M; M=model; seed=4242;
+  const c=tok(prompt), start=c.length;
+  let fr=0;
+  for(let k=0;k<MAXSTEPS;k++){ const d=dist(c,0.45,start).list; if(!d.length) break; const w=sample(d); c.push(w); if(w==="." && k>=3 && ++fr>=FRASES) break; }
+  const unk=[...new Set(tok(prompt).filter(t=>isWord(t)&&!M.c1.has(t)))];
+  M=keep;
+  return {pre:join(c.slice(0,start)), gen:join(c.slice(start)), unk};
+}
+function compare(){
+  if(!MB) MB=trainSilent(HORT,"l'hort");
+  const q=$("prompt").value, A=answer(MA,q), B=answer(MB,q);
+  const box=(t,r)=>`<div class="now"><b>${t}</b><span style="color:var(--mute)">${esc(r.pre)}</span> <span class="g">${esc(r.gen)}</span>${r.unk.length?`<br><span class="meta">No coneix: ${r.unk.map(esc).join(", ")}</span>`:""}</div>`;
+  $("cmpout").innerHTML=box(`Ciutat de ${esc(MA.name)}`,A)+box("Ciutat de l'hort",B);
+}
+
+/* ---------- guided example: the context decides (encàrrec 011) ---------- */
+const GX = {
+  pos:{ "temporada":[-0.030,0.002], "2022":[-0.025,0.011], "–":[-0.021,0.002], "23":[-0.017,0.011], "2023":[-0.025,-0.008], "24":[-0.017,-0.008], ":":[-0.013,0.002],
+        "qui":[-0.008,0.008], "va":[-0.005,-0.001], "guanyar":[-0.001,0.009], "la":[0.001,-0.004], "lliga":[0.005,0.007], "espanyola":[0.008,-0.003], "?":[0.012,0.003],
+        "barcelona":[0.023,0.012], "real":[0.023,-0.009], "madrid":[0.032,-0.013], ".":[0.032,0.016] },
+  label:{ "temporada":"Temporada", "lliga":"Lliga", "barcelona":"Barcelona", "real":"Real", "madrid":"Madrid", ".":"(punt)" },
+  q:{ A:["temporada","2022","–","23",":","qui","va","guanyar","la","lliga","espanyola","?"],
+      B:["temporada","2023","–","24",":","qui","va","guanyar","la","lliga","espanyola","?"] },
+  season:{ A:["2022","23"], B:["2023","24"] },
+  win:{ A:"barcelona", B:"real" }, lose:{ A:"real", B:"barcelona" },
+  name:{ A:"2022–23", B:"2023–24" }
+};
+const G = { on:false, v:"A", stage:0, route:[], ans:[], lbl:{}, ids:{}, anim:false, raf:0, timers:[] };
+const gp = w => GX.pos[w];
+const gl = w => GX.label[w] || w;
+function gBuild(){
+  const words = Object.keys(GX.pos);
+  words.forEach((w,i)=>G.ids[w]=i);
+  map.getSource("gh").setData({type:"FeatureCollection",features:words.map((w,i)=>{
+    const big = w==="barcelona"||w==="real"||w==="madrid";
+    return {type:"Feature",id:i,properties:{h:big?120:70},geometry:{type:"Polygon",coordinates:sq(gp(w),big?0.0011:0.0008)}};
+  })});
+  const E = new Set(), L=[];
+  const add=(a,b,w)=>{ const k=a+">"+b; if(E.has(k)) return; E.add(k); L.push({type:"Feature",properties:{w},geometry:{type:"LineString",coordinates:[gp(a),gp(b)]}}); };
+  ["A","B"].forEach(v=>{ const q=GX.q[v]; for(let i=1;i<q.length;i++) add(q[i-1],q[i],2.2); q.forEach(t=>{ add(t,"barcelona",0.8); add(t,"real",0.8); }); });
+  add("real","madrid",2.6); add("barcelona",".",2.2); add("madrid",".",1.6);
+  map.getSource("gs").setData({type:"FeatureCollection",features:L});
+  Object.values(G.lbl).forEach(m=>m.remove()); G.lbl={};
+  words.forEach(w=>{ const el=document.createElement("div"); el.className="lbl glbl"; el.textContent=gl(w);
+    G.lbl[w]=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(gp(w)).addTo(map); });
+}
+const sq = (c,s) => [[[c[0]-s,c[1]-s],[c[0]+s,c[1]-s],[c[0]+s,c[1]+s],[c[0]-s,c[1]+s],[c[0]-s,c[1]-s]]];
+function gState(w,st){ map.setFeatureState({source:"gh",id:G.ids[w]},st); }
+function gClass(w,c,on){ G.lbl[w] && G.lbl[w].getElement().classList.toggle(c,on); }
+function gStop(){ cancelAnimationFrame(G.raf); G.timers.forEach(clearTimeout); G.timers=[]; G.anim=false; }
+function gClearLights(){ ["lit","glow","lamps","halo"].forEach(s=>map.getSource(s).setData(EMPTY)); Object.keys(GX.pos).forEach(w=>{ gState(w,{boost:0}); gClass(w,"cand",false); }); }
+function gReset(){
+  gStop(); gClearLights();
+  Object.keys(GX.pos).forEach(w=>{ gState(w,{seen:false,here:false,key:false}); ["on","key","here","cand"].forEach(c=>gClass(w,c,false)); });
+  map.getSource("trail").setData(EMPTY); map.getSource("walker").setData(EMPTY);
+  G.stage=0; G.route=[]; G.ans=[];
+  $("gcands").innerHTML=""; $("gnext").textContent="Llegeix la pregunta"; $("gnext").disabled=false;
+  $("gnow").innerHTML=`Pregunta de la temporada <b>${GX.name[G.v]}</b>. Prem <b>Llegeix la pregunta</b>: cada paraula entrarà al recorregut. Res es mou fins que tu ho diguis.`;
+  gInvolved(); gBanner();
+}
+function gInvolved(){
+  const q=GX.q[G.v], show=new Set([...q, ...G.ans]);
+  if(G.stage>=3) [GX.win[G.v],GX.lose[G.v]].forEach(w=>show.add(w));
+  if(G.stage>=5) (G.v==="A"?["."]:["madrid","."]).forEach(w=>show.add(w));
+  Object.keys(GX.pos).forEach(w=>gClass(w,"off",!show.has(w)));
+  Object.keys(GX.pos).forEach(w=>gState(w,{dim:!show.has(w)}));
+}
+function gBanner(){
+  const b=$("banner"); b.hidden=false;
+  const q=GX.q[G.v], season=GX.season[G.v], read=G.stage===0?0:G.route.length;
+  let html=`<small>Pregunta · temporada ${GX.name[G.v]}</small>`;
+  html += q.map((t,i)=>{ const txt=gl(t), cls=i<read?(season.includes(t)&&G.stage>=2?"key":"p"):"dim";
+    const sp=(i===0||t===":"||t==="?"||t==="–"||q[i-1]==="–")?"":" "; return `${sp}<span class="${cls}">${esc(txt)}</span>`; }).join("");
+  if(G.ans.length) html += " " + G.ans.map((t,k)=>`<span class="g${k===G.ans.length-1?" new":""}">${k?(t==="."?"":" "):""}${esc(t==="."?".":gl(t))}</span>`).join("");
+  b.innerHTML=html;
+}
+function gBars(list){
+  $("gcands").innerHTML=list.map(o=>`<div class="cand${o.win?" win":""}"><span class="w">${esc(o.w)}</span><div class="t"><div style="width:${o.p}%"></div></div><span class="v">${o.p}%</span></div>`).join("");
+}
+function gFrame(dur){
+  const b=new maplibregl.LngLatBounds(); Object.values(GX.pos).forEach(p=>b.extend(p));
+  map.fitBounds(b,{padding:{top:matchMedia("(max-width:820px)").matches?120:150,bottom:50,left:90,right:60},pitch:52,bearing:0,duration:dur??900});
+}
+function setGuided(on){
+  G.on=on;
+  $("map").classList.toggle("guided",on);
+  ["h","s-base","barris-line","voreres","vorada"].forEach(l=>map.setLayoutProperty(l,"visibility",on?"none":"visible"));
+  ["gh","gs","halo"].forEach(l=>map.setLayoutProperty(l,"visibility",on?"visible":"none"));
+  if(on){
+    if(!Object.keys(G.lbl).length) gBuild();
+    $("intro").hidden=true; ground(Object.values(GX.pos)); gReset(); gFrame();
+  } else {
+    gStop(); gClearLights(); map.getSource("trail").setData(EMPTY); map.getSource("walker").setData(EMPTY);
+    $("intro").hidden=false; $("banner").hidden=true; if(M) { ground(); frame(); }
+  }
+}
+function gLines(defs, done){
+  const L=defs.map(d=>{ const all=lampsOn(gp(d.a),gp(d.b));
+    const lamps = d.p<0.2 ? [] : d.p<0.6 ? all.filter((_,i)=>i%3===1) : all;
+    return {A:gp(d.a),B:gp(d.b),p:d.p,lamps}; });
+  if(reduced){ drawLines(L,1); done&&done(); return; }
+  G.anim=true; const t0=performance.now(), D=1300;
+  const tick=now=>{ const t=(now-t0)/D; drawLines(L,ease(Math.min(1,t))); if(t<1) G.raf=requestAnimationFrame(tick); else { G.anim=false; done&&done(); } };
+  G.raf=requestAnimationFrame(tick);
+}
+function gWalk(a,b,done){
+  const A=gp(a), B=gp(b);
+  const L=[{A,B,p:1,lamps:lampsOn(A,B)}];
+  ["lit","glow","lamps","halo"].forEach(s=>map.getSource(s).setData(EMPTY));
+  drawLines(L,1,0);
+  if(reduced){ done(); return; }
+  G.anim=true; const t0=performance.now(), D=1300;
+  const tick=now=>{ const t=Math.min(1,(now-t0)/D), P=lerp(A,B,ease(t));
+    map.getSource("walker").setData({type:"Feature",geometry:{type:"Point",coordinates:P}});
+    map.getSource("trail").setData({type:"Feature",geometry:{type:"LineString",coordinates:[A,P]}});
+    drawLines(L,1,ease(t));
+    if(t<1) G.raf=requestAnimationFrame(tick); else { G.anim=false; done(); } };
+  G.raf=requestAnimationFrame(tick);
+}
+function gHere(w){
+  Object.keys(GX.pos).forEach(x=>{ gState(x,{here:false}); gClass(x,"here",false); });
+  gState(w,{here:true,seen:true}); gClass(w,"here",true); gClass(w,"on",true);
+  map.getSource("walker").setData({type:"Feature",geometry:{type:"Point",coordinates:gp(w)}});
+}
+/* weight of the lamps from each word of the question toward each candidate (illustrative) */
+function gWeight(t,c){
+  const season=GX.season[G.v];
+  if(season.includes(t)) return c===GX.win[G.v] ? 0.95 : 0.08;
+  if(["guanyar","lliga","espanyola","qui","temporada"].includes(t)) return 0.3;
+  return 0.1;
+}
+function gLight(){
+  const q=GX.q[G.v], season=GX.season[G.v], win=GX.win[G.v], lose=GX.lose[G.v];
+  gClearLights(); map.getSource("trail").setData(EMPTY);
+  season.forEach(t=>{ gState(t,{key:true}); gClass(t,"key",true); });
+  map.getSource("halo").setData({type:"FeatureCollection",features:season.map(t=>({type:"Feature",geometry:{type:"Point",coordinates:gp(t)}}))});
+  gState(win,{boost:0.78}); gState(lose,{boost:0.22}); gClass(win,"cand",true); gClass(lose,"cand",true);
+  G.stage=3; gInvolved(); gBanner();
+  const defs=[]; q.forEach(t=>[win,lose].forEach(c=>defs.push({a:t,b:c,p:gWeight(t,c)})));
+  gBars([{w:gl(win)==="Real"?"Real Madrid":gl(win),p:78,win:true},{w:gl(lose)==="Real"?"Real Madrid":gl(lose),p:22}]);
+  $("gnow").innerHTML=`Totes les paraules de la pregunta encenen fanals cap a les dues sortides. Les de la pregunta comuna («guanyar», «Lliga», «espanyola») hi aporten la mateixa llum tènue. La que decideix és <b>la temporada ${GX.name[G.v]}</b>: els seus fanals porten clarament cap a <b>${esc(win==="real"?"Real Madrid":"Barcelona")}</b>.`;
+  status("Fanals encesos des de tota la frase");
+  $("gnext").disabled=true;
+  gLines(defs, ()=>{ $("gnext").disabled=false; $("gnext").textContent="Tria el carrer"; });
+}
+function gNext(){
+  if(G.anim) return;
+  const q=GX.q[G.v], win=GX.win[G.v];
+  if(G.stage===0){
+    G.stage=1; $("gnext").disabled=true; G.route=[]; status("Llegint la pregunta");
+    $("gnow").innerHTML=`El model llegeix la pregunta. Cada paraula és una casa i entra al recorregut.`;
+    q.forEach((t,i)=>G.timers.push(setTimeout(()=>{
+      G.route.push(t); gState(t,{seen:true}); gClass(t,"on",true); gHere(t);
+      map.getSource("trail").setData({type:"Feature",geometry:{type:"LineString",coordinates:G.route.length>1?G.route.map(gp):[gp(t),gp(t)]}});
+      gBanner();
+      if(i===q.length-1){ G.stage=2; $("gnext").disabled=false; $("gnext").textContent="Encén els fanals"; gBanner();
+        $("gnow").innerHTML=`Pregunta llegida. Ara el model ha de decidir la paraula següent. No ho decidirà només amb l'última paraula («?»): ho decidirà amb tota la frase.`; status("Pregunta llegida"); }
+    }, reduced?0:i*260)));
+  } else if(G.stage===2){
+    gLight();
+  } else if(G.stage===3){
+    $("gnext").disabled=true; status("Caminant cap a la resposta");
+    $("gnow").innerHTML=`El model va pel carrer més il·luminat, cap a <b>${esc(win==="real"?"Real":"Barcelona")}</b>.`;
+    gClass(GX.lose[G.v],"cand",false); gState(GX.lose[G.v],{boost:0});
+    gWalk("?",win,()=>{
+      G.ans.push(win); gHere(win); gState(win,{boost:0}); gClass(win,"cand",false);
+      G.stage=4; gInvolved(); gBanner(); $("gnext").disabled=false; $("gnext").textContent="Encén els fanals";
+      $("gnow").innerHTML=`<b>«${esc(gl(win))}»</b> entra al recorregut. Ara també forma part del context i encendrà fanals per al pas següent.`;
+      status(`A «${esc(gl(win))}»`);
+    });
+  } else if(G.stage===4){
+    const nxt = win==="real" ? "madrid" : ".";
+    gClearLights(); map.getSource("trail").setData(EMPTY);
+    G.stage=5; gInvolved(); gState(nxt,{boost:0.95}); gClass(nxt,"cand",true);
+    const defs=[{a:win,b:nxt,p:1}]; q.forEach(t=>defs.push({a:t,b:nxt,p:0.08}));
+    gBars(win==="real" ? [{w:"Madrid",p:96,win:true},{w:"altres",p:4}] : [{w:"(punt): fi de la resposta",p:90,win:true},{w:"altres",p:10}]);
+    $("gnow").innerHTML = win==="real"
+      ? `La paraula que acaba d'entrar, <b>«Real»</b>, encén un fanal molt fort cap a <b>«Madrid»</b>. La resta de la frase hi aporta poca llum: aquí ja mana el token generat.`
+      : `La paraula que acaba d'entrar, <b>«Barcelona»</b>, encén el carrer cap al punt: la resposta ja és completa.`;
+    $("gnext").disabled=true; status("Fanals encesos");
+    gLines(defs, ()=>{ $("gnext").disabled=false; $("gnext").textContent="Tria el carrer"; });
+  } else if(G.stage===5){
+    const nxt = win==="real" ? "madrid" : ".";
+    $("gnext").disabled=true;
+    gWalk(win,nxt,()=>{
+      G.ans.push(nxt); if(nxt!==".") gHere(nxt);
+      if(nxt==="madrid") G.ans.push(".");
+      gState(nxt,{boost:0}); gClass(nxt,"cand",false);
+      G.stage=6; gInvolved(); gBanner();
+      $("gnext").disabled=false; $("gnext").textContent="Torna a començar";
+      $("gnow").innerHTML=`Resposta: <b>${win==="real"?"Real Madrid":"Barcelona"}</b>. Prova ara <b>Canvia només la temporada</b>: els carrers són els mateixos, però s'encenen uns altres fanals i la resposta s'inverteix.`;
+      status("Resposta acabada");
+    });
+  } else if(G.stage===6){
+    gReset();
+  }
+}
+function gSwap(){
+  gStop(); G.v = G.v==="A" ? "B" : "A";
+  gReset();
+  GX.q[G.v].forEach(t=>{ gState(t,{seen:true}); gClass(t,"on",true); });
+  G.route=[...GX.q[G.v]]; G.stage=2; gHere("?");
+  gLight();
+  $("gnow").innerHTML=`Només ha canviat la temporada: ara és <b>${GX.name[G.v]}</b>. Els carrers són els mateixos, però els fanals que s'encenen són uns altres i la sortida més probable s'inverteix: <b>${GX.win[G.v]==="real"?"Real Madrid":"Barcelona"}</b>.`;
+}
+
+/* ---------- UI ---------- */
+function tab(n){
+  ["obres","nit","ctx"].forEach(k=>{ $("tab-"+k).setAttribute("aria-selected",n===k); $("sec-"+k).hidden=n!==k; });
+  if(n!=="ctx" && G.on) setGuided(false);
+  if(n==="nit"){ setGrow(new Map()); clearSel(); setInf(true); if(phase==="idle") resetWalk(); }
+  else if(n==="ctx"){ setInf(false); resetWalk(); if(M){ setGrow(new Map()); clearSel(); } setGuided(true); }
+  else { setInf(false); resetWalk(); if(MA && M!==MA) showCity(MA); }
+}
+$("tab-obres").onclick=()=>tab("obres");
+$("tab-nit").onclick=()=>{ if(!$("tab-nit").disabled) tab("nit"); };
+$("tab-ctx").onclick=()=>tab("ctx");
+$("win").oninput=()=>{ if(M && ctx.length){ banner(ctx.slice(0,ctx.length-gen.length)); involved(); } };
+$("llarg").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+  $("llarg").querySelectorAll(".chip").forEach(x=>{ x.classList.toggle("on",x===b); x.textContent = x===b ? x.dataset.v+(x.dataset.v==="1"?" frase":" frases") : x.dataset.v; });
+  FRASES=+b.dataset.v;
+});
+$("mems").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+  $("mems").querySelectorAll(".chip").forEach(x=>{ x.classList.toggle("on",x===b); x.textContent = x===b ? x.dataset.v+" paraules" : x.dataset.v; });
+  $("win").value=b.dataset.v; $("win").dispatchEvent(new Event("input"));
+});
+$("ft").onclick=()=>fineTune($("fttxt").value);
+$("cityA").onclick=()=>showCity(MA);
+$("cityB").onclick=()=>{ if(!MB) MB=trainSilent(HORT,"l'hort"); showCity(MB); };
+$("cmp").onclick=()=>compare();
+$("gnext").onclick=()=>gNext();
+$("gswap").onclick=()=>gSwap();
+$("grestart").onclick=()=>{ gReset(); gFrame(); };
+const wc=()=>{ $("wc").textContent=tok($("txt").value).filter(isWord).length+" paraules"; };
+$("txt").value=RECEPTES; wc(); $("txt").oninput=wc;
+$("reset").onclick=()=>{ $("txt").value=RECEPTES; wc(); setup(RECEPTES); };
+$("usetxt").onclick=()=>{ if(!busy) setup($("txt").value); };
+$("pass").onclick=()=>trainPass();
+$("all").onclick=()=>trainAll();
+$("restart").onclick=()=>{ if(!busy) setup($("txt").value); };
+function renderPresets(list){
+  $("presets").innerHTML=list.map(p=>`<button class="chip" type="button">${esc(p)}</button>`).join("");
+  $("presets").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ $("prompt").value=b.textContent; resetWalk(); });
+  $("prompt").value=list[0];
+}
+renderPresets(PRESETS);
+$("themes").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="chip" type="button" data-k="${k}">${esc(t.label)}</button>`).join("");
+$("themes").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+  if(busy) return;
+  THEMES.receptes.text=RECEPTES; THEMES.receptes.afinar=AFINAR;
+  const t=THEMES[b.dataset.k]; THEME=b.dataset.k; $("txt").value=t.text; wc(); setup(t.text);
+});
+$("next").onclick=()=>{ stopAuto(); step(); };
+$("auto").onclick=toggleAuto;
+$("compass").onclick=()=>map.easeTo({bearing:0,duration:600});
+$("vgen").onclick=()=>frame();
+$("skin").onclick=()=>{ SKIN = SKIN==="fosc" ? "clar" : "fosc"; try{ localStorage.setItem("ciutat-skin",SKIN); }catch(e){} paintSkin(SKIN); };
+$("vtop").onclick=()=>map.easeTo({pitch:map.getPitch()<10?55:0,duration:700});
+$("again").onclick=()=>{ resetWalk(); frame(); };
+$("f").onsubmit=e=>{ e.preventDefault(); stopAuto(); step(); };
+$("temp").oninput=()=>{ $("tv").textContent=(+$("temp").value).toFixed(1); };
+}
+</script>
+
+</body>
+</html>
