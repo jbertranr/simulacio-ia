@@ -10,13 +10,13 @@ Obre `index.html` amb un navegador que tingui **WebGL** actiu (Chrome, Safari, F
 
 ## Versions
 
-Cada versió té una etiqueta (`git tag`). Per veure'n una: `git checkout v0.22`.
+Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 
-| Versió | Canvis principals |
-|---|---|
-| v0.21 | La pregunta i la recepta dominant mantenen el tema (memòria de recepta), perquè la resposta no es dilueixi |
-| v0.22 | Redisseny de les pestanyes 1 i 2 en apartats plegables |
-| v0.23 | Diagnòstic de càrrega: si falla MapLibre o WebGL, el requadre d'estat ho diu |
+| Versió | Commit | Canvis principals |
+|---|---|---|
+| v0.21 | [894eeb0](../../commit/894eeb0) | La pregunta i la recepta dominant mantenen el tema (memòria de recepta), perquè la resposta no es dilueixi |
+| v0.22 | [3c63533](../../commit/3c63533) | Redisseny de les pestanyes 1 i 2 en apartats plegables |
+| v0.23 | [cc8a69b](../../commit/cc8a69b) | Diagnòstic de càrrega: si falla MapLibre o WebGL, el requadre d'estat ho diu |
 
 ## Contingut
 
