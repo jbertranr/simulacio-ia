@@ -915,10 +915,20 @@ function streets(){
 }
 
 /* ---------- map ---------- */
-const map = new maplibregl.Map({
-  container:"map", attributionControl:false, center:[0,0], zoom:12.3, pitch:50, bearing:-18, maxPitch:70,
-  style:{version:8, sources:{}, layers:[{id:"bg",type:"background",paint:{"background-color":"#080c1c"}}]}
-});
+/* diagnostics: if the map library or WebGL fails, say so in the status box instead of a silent empty map */
+const fail = m => { status('<b>El mapa no es pot mostrar.</b> '+m); throw new Error(m); };
+if(typeof maplibregl==="undefined") fail("No s'ha carregat la llibreria MapLibre (unpkg.com). Pot ser un bloquejador de contingut o la xarxa.");
+{ const c=document.createElement("canvas"); if(!(c.getContext("webgl2")||c.getContext("webgl"))) fail("Aquest navegador no té WebGL actiu. Activa l'acceleració gràfica (Chrome: Configuració › Sistema) o prova un altre navegador."); }
+let map;
+try{
+  map = new maplibregl.Map({
+    container:"map", attributionControl:false, center:[0,0], zoom:12.3, pitch:50, bearing:-18, maxPitch:70,
+    style:{version:8, sources:{}, layers:[{id:"bg",type:"background",paint:{"background-color":"#080c1c"}}]}
+  });
+}catch(e){ fail("Error en crear el mapa: "+(e&&e.message||e)); }
+let MAPOK=false;
+map.on("error", e => { if(!MAPOK) status('<b>Error del mapa:</b> '+((e&&e.error&&e.error.message)||"desconegut")); console.error(e&&e.error); });
+setTimeout(()=>{ if(!MAPOK) status("<b>El mapa no acaba de carregar.</b> Navegador: "+navigator.userAgent.replace(/^.*\) /,"").slice(0,80)+". Prova de recarregar la pàgina."); }, 12000);
 const grow = ["coalesce",["feature-state","grow"],0];
 const EMPTY = {type:"FeatureCollection",features:[]};
 function arrowImg(col){
@@ -928,6 +938,7 @@ function arrowImg(col){
   return g.getImageData(0,0,48,48);
 }
 map.on("load", () => {
+  MAPOK=true;
   ["ground","grid","voreres","barris","h","s","lit","glow","lamps","trail","walker"].forEach(id=>map.addSource(id,{type:"geojson",data:EMPTY}));
   map.addImage("arrow", arrowImg(), {pixelRatio:2});
   map.addImage("arrow-dark", arrowImg("#3a4160"), {pixelRatio:2});

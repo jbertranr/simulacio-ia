@@ -17,3 +17,11 @@ Cada versió té una etiqueta (`git tag`). Per veure'n una: `git checkout v0.22`
 | v0.21 | La pregunta i la recepta dominant mantenen el tema (memòria de recepta), perquè la resposta no es dilueixi |
 | v0.22 | Redisseny de les pestanyes 1 i 2 en apartats plegables |
 | v0.23 | Diagnòstic de càrrega: si falla MapLibre o WebGL, el requadre d'estat ho diu |
+
+## Contingut
+
+- `index.html`: el prototip, en un sol fitxer.
+- `docs/`: documents del projecte exportats del Drive (Ecosistema/Projectes/PRJ-SIMIL-IA).
+- `corpus/`: els textos d'entrenament i d'afinament que porta el prototip.
+
+El Drive continua sent la referència dels documents; aquí se'n guarda una còpia en Markdown.
