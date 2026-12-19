@@ -18,7 +18,8 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.22 | [3c63533](../../commit/3c63533) | Redisseny de les pestanyes 1 i 2 en apartats plegables |
 | v0.23 | [cc8a69b](../../commit/cc8a69b) | Diagnòstic de càrrega: si falla MapLibre o WebGL, el requadre d'estat ho diu |
 | v0.24 | [f12f032](../../commit/f12f032) | Mapa ampliable a tota la pantalla amb controls flotants; càmera de la inferència: Conjunt (no gira), Segueix o Fixa |
-| v0.25 | vegeu l'historial | Mòbil: el títol ja no queda tapat (botons del mapa com a icones) i s'amaga la barra buida; a De nit, el carrer cap a la paraula triada en groc intens i la resta de candidates amb un traç suau |
+| v0.25 | [5adf957](../../commit/5adf957) | Mòbil: el títol ja no queda tapat (botons del mapa com a icones) i s'amaga la barra buida; a De nit, el carrer cap a la paraula triada en groc intens i la resta de candidates amb un traç suau |
+| v0.26 | vegeu l'historial | Botó de configuració (aspecte de nit o de dia, perspectiva, versió amb data i hora); requadres de la frase més marcats; al mòbil, els botons de cada apartat en una sola fila |
 
 ## Contingut
 
