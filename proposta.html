@@ -361,6 +361,8 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
 .lbl.espera{visibility:hidden}
 .lbl.cau{animation:cau .42s cubic-bezier(.5,0,.75,.2) both}
 @keyframes cau{from{translate:0 -160px;opacity:0}30%{opacity:1}to{translate:0 0;opacity:1}}
+.lbl.apareix{animation:apareix .35s ease-out both}
+@keyframes apareix{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 </style>
 
 <div class="app">
@@ -390,7 +392,7 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
       <p class="cfg-t">Configuració</p>
       <div class="cfg-f"><span>Aspecte</span><div class="seg" id="cfg-skin"><button type="button" data-v="fosc">De nit</button><button type="button" data-v="clar">De dia</button></div></div>
       <div class="cfg-f"><span>Perspectiva</span><div class="seg" id="cfg-vista"><button type="button" data-v="3d">En 3D</button><button type="button" data-v="top">Des de dalt</button></div></div>
-      <p class="cfg-v" id="cfg-v">Versió 0.31 · 19/12/2026, 9:50</p>
+      <p class="cfg-v" id="cfg-v">Versió 0.31 · 19/12/2026, 10:10</p>
     </div>
     <div class="mside" id="mside" hidden></div>
     <div class="maxbar" id="maxbar" hidden></div>
@@ -1597,7 +1599,7 @@ function drawLines(L, t, lampT){
   map.getSource("lamps").setData({type:"FeatureCollection",features:lamps});
 }
 function light(list, done){
-  clearLights();
+  clearLights(); ETAPA="cand";
   list.slice(0,6).forEach(o=>{
     const ci=M.idx.get(o.w); if(ci===undefined) return;
     map.setFeatureState({source:"h",id:ci},{boost:Math.min(1,o.p*1.4)}); BOOST.push(ci); LBL[ci].el.classList.add("cand");
@@ -1655,7 +1657,7 @@ function walkTo(w, done){
   const A=GEO[M.idx.get(here)], B=GEO[ci];
   const keep=LINES.filter(l=>l.ci===ci && l.A===A);
   BOOST.filter(id=>id!==ci).forEach(id=>{ map.setFeatureState({source:"h",id},{boost:0}); LBL[id].el.classList.remove("cand"); LBL[id].el.classList.add("alt"); ALT.push(id); });
-  BOOST=BOOST.filter(id=>id===ci); involved();
+  BOOST=BOOST.filter(id=>id===ci); ETAPA="tria"; involved();
   const RP=route(A,B);
   const rest=LINES.filter(l=>!(l.ci===ci && l.A===A)).map(l=>({...l,c:"dim"}));
   LINES=[...rest,...(keep.length?keep.map(l=>({...l,p:0.6,c:"sel"})):[{A,B,p:0.6,c:"sel",ci,path:RP,lamps:lampsOnPath(RP)}])]; drawLines(LINES,1,0);
@@ -1704,17 +1706,31 @@ function banner(pre){
 }
 /* during inference only the words taking part are shown */
 let INF = false;
+/* v0.31: a De nit el mapa mostra les paraules per fases: primer el context, després les candidates, després la triada */
+let ETAPA="ctx", VIST=new Set(), NOU_INICI=false, ESPERA=false;
 function involved(){
   if(!M || !LBL.length) return;
   const W=new Set(); ctx.slice(-winN()).forEach(t=>{ const i=M.idx.get(t); if(i!==undefined) W.add(i); });
-  const on=new Set([...BOOST,...W,...ALT]);
-  const filter = INF && on.size>0;
+  const hw=[...ctx].reverse().find(t=>M.idx.has(t)), H=hw!==undefined?M.idx.get(hw):undefined;
+  let on, ordre;
+  if(ETAPA==="cand"){ on=new Set(BOOST); ordre=[...BOOST]; }
+  else if(ETAPA==="tria"){ on=new Set([...BOOST,...ALT]); ordre=[...BOOST,...ALT]; }
+  else { on=new Set(W); ordre=[...W]; }
+  if(on.size && H!==undefined) on.add(H);
+  const filter = INF && on.size>0, nous=[];
   M.city.forEach((_,i)=>{
-    const keep = !filter || on.has(i), mem = INF && W.has(i);
+    const keep = !filter || on.has(i), mem = INF && W.has(i) && ETAPA==="ctx";
+    if(filter && keep && !VIST.has(i)) nous.push(i);
     LBL[i].el.classList.toggle("off", !keep);
     LBL[i].el.classList.toggle("seen", mem);
     map.setFeatureState({source:"h",id:i},{dim:!keep, seen:mem});
   });
+  VIST = filter ? on : new Set();
+  if(filter && !reduced){
+    nous.sort((a,b)=>ordre.indexOf(a)-ordre.indexOf(b));
+    const pas=Math.min(110, 1100/Math.max(1,nous.length));
+    nous.forEach((i,k)=>{ const el=LBL[i].el; el.classList.remove("apareix"); void el.offsetWidth; el.style.animationDelay=Math.round(k*pas)+"ms"; el.classList.add("apareix"); });
+  }
   if(map.getLayer("s-base")) map.setPaintProperty("s-base","line-opacity", filter ? ["case",[">",grow,0],0.95,0.25] : ["case",[">",grow,0],0.95,0.85]);
 }
 function setInf(on){
@@ -1738,7 +1754,7 @@ function resetWalk(keepAuto){
   if(!keepAuto) stopAuto();
   clearLights();
   if(M && LBL.length) M.city.forEach((_,i)=>{ map.setFeatureState({source:"h",id:i},{seen:false,here:false}); LBL[i].el.classList.remove("seen","here","cand"); });
-  path=[]; ctx=[]; gen=[]; phase="idle"; cur=null; started="";
+  path=[]; ctx=[]; gen=[]; phase="idle"; cur=null; started=""; ETAPA="ctx"; VIST=new Set(); NOU_INICI=false;
   if(map.getSource("trail")){ map.getSource("trail").setData(EMPTY); map.getSource("walker").setData(EMPTY); }
   $("out").innerHTML=""; $("cands").innerHTML=""; $("warn").innerHTML="";
   BOOST=[]; $("banner").hidden=true; shownLen=0; involved();
@@ -1759,12 +1775,19 @@ function begin(){
   ctx.forEach(t=>{ const i=M.idx.get(t); if(i!==undefined){ map.setFeatureState({source:"h",id:i},{seen:true}); LBL[i].el.classList.add("seen"); path.push(GEO[i]); } });
   const last=[...ctx].reverse().find(t=>M.idx.has(t));
   if(last){ path.pop(); setHere(last,true); }
-  showOut(); phase="light";
+  showOut(); phase="light"; NOU_INICI=true;
   return true;
 }
 function step(){
-  if(busy || anim) return;
+  if(busy || anim || ESPERA) return;
   if(phase==="done" || phase==="idle" || $("prompt").value!==started){ if(!begin()) return; }
+  if(phase==="light" && NOU_INICI){
+    NOU_INICI=false;
+    const n=ctx.filter(t=>M.idx.has(t)).length;
+    $("inow").innerHTML = caixa({et:"Pas 0 · Context", tit:"Aquestes són les paraules que el model té a la memòria", txt:"Ara n'encendrà els fanals per veure quines paraules hi poden anar al darrere."});
+    status(`Context · <b>${n}</b> paraules`);
+    if(!reduced){ ESPERA=true; $("next").disabled=true; setTimeout(()=>{ ESPERA=false; $("next").disabled=false; step(); }, Math.min(1100,n*110)+700); return; }
+  }
   if(phase==="light"){
     cur = dist(ctx, +$("temp").value, ctx.length-gen.length);
     light(cur.list); showCands(cur.list);
@@ -1789,7 +1812,7 @@ function step(){
       const keepL=LINES, keepA=ALT; clearLights();
       LINES=keepL; drawLines(LINES,1,1);
       ALT=keepA; ALT.forEach(id=>LBL[id]&&LBL[id].el.classList.add("alt"));
-      ctx.push(w); gen.push(w); showOut(); setHere(w,false);
+      ETAPA="ctx"; ctx.push(w); gen.push(w); showOut(); setHere(w,false);
       $("next").disabled = false;
       $("inow").innerHTML = caixa({et:"Pas 3 · Paraula nova", tit: M.idx.has(w)?`Ja som a <b>«${esc(shown(w))}»</b>`:`El model ha triat <b>${esc(shown(w))}</b>`, txt:(M.idx.has(w)?"La paraula s'afegeix al recorregut (la línia de punts).":"És un signe o una paraula sense edifici: s'afegeix al text, però el recorregut continua des del mateix lloc.")+(end?"":" Ara tornarem a encendre fanals des d'aquí."), fi: end?"<b>Resposta acabada.</b> Prova una altra frase o canvia la temperatura.":""});
       status(end?`Resposta acabada · <b>${gen.length}</b> paraules`:`A «${esc(shown(w))}»`);
