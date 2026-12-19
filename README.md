@@ -27,6 +27,7 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.31 | Mòbil: mapa fix a dalt i només fa scroll el text; botonera de cada pestanya enganxada a la pestanya; caixes d'explicació amb estructura; les paraules cauen sobre els maons en triar un tema; a De nit, paraules per fases (context, candidates, triada) |
 | v0.32 | Els carrers candidats es dibuixen primer en gris i després passen al groc o taronja; línies i fanals més prims |
 | v0.33 | Carrers candidats en gris i molt fins; només el de la paraula més probable en taronja puntejat; la pestanya «De nit» passa a dir-se «Inferència» i surt bloquejada fins que la ciutat està entrenada; botons «Una paraula» (un procés d'inferència sencer) i «Tota la frase» |
+| v0.34 | Tema nou «Tràmits de Mataró (100.000 paraules)»: ordenances fiscals 2026, web de tributs i pàgines d'atenció ciutadana de mataro.cat; afinament amb la guia «T'ho posem fàcil» de subvencions; ciutats grans amb menys fotogrames per passada perquè el mòbil no s'encalli |
 
 ## Contingut
 
