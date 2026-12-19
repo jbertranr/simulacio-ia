@@ -22,7 +22,8 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.26 | [1511d45](../../commit/1511d45) | Botó de configuració (aspecte de nit o de dia, perspectiva, versió amb data i hora); requadres de la frase més marcats; al mòbil, els botons de cada apartat en una sola fila |
 | v0.27 | [4dec623](../../commit/4dec623) | Mòbil: el títol es manté amb el mapa ampliat; botons amb text curt, cadascun en una sola línia; barra del mapa ampliat més compacta |
 | v0.28 | [541734e](../../commit/541734e) | Mòbil: el mapa ampliat queda fix a la pantalla (capçalera sempre visible), botó «Surt» a la barra i el requadre de carrers il·luminats ja no se solapa amb la barra |
-| v0.29 | vegeu l'historial | Icones superiors del mateix color i centrades; cada botó porta una icona que indica què fa; al mòbil, la barra del mapa ampliat en dues files (pestanyes a dalt, botons a sota) i cap botó tallat |
+| v0.29 | [3d5bacd](../../commit/3d5bacd) | Icones superiors del mateix color i centrades; cada botó porta una icona que indica què fa; al mòbil, la barra del mapa ampliat en dues files (pestanyes a dalt, botons a sota) i cap botó tallat |
+| v0.30 | vegeu l'historial | Actualització automàtica: en obrir-se o tornar a primer pla, la pàgina comprova si GitHub ja serveix una versió més nova i, si n'hi ha, la carrega sola (evita la còpia guardada del mòbil) |
 
 ## Contingut
 
