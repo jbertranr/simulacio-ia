@@ -20,7 +20,8 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.24 | [f12f032](../../commit/f12f032) | Mapa ampliable a tota la pantalla amb controls flotants; càmera de la inferència: Conjunt (no gira), Segueix o Fixa |
 | v0.25 | [5adf957](../../commit/5adf957) | Mòbil: el títol ja no queda tapat (botons del mapa com a icones) i s'amaga la barra buida; a De nit, el carrer cap a la paraula triada en groc intens i la resta de candidates amb un traç suau |
 | v0.26 | [1511d45](../../commit/1511d45) | Botó de configuració (aspecte de nit o de dia, perspectiva, versió amb data i hora); requadres de la frase més marcats; al mòbil, els botons de cada apartat en una sola fila |
-| v0.27 | vegeu l'historial | Mòbil: el títol es manté amb el mapa ampliat; botons amb text curt, cadascun en una sola línia; barra del mapa ampliat més compacta |
+| v0.27 | [4dec623](../../commit/4dec623) | Mòbil: el títol es manté amb el mapa ampliat; botons amb text curt, cadascun en una sola línia; barra del mapa ampliat més compacta |
+| v0.28 | vegeu l'historial | Mòbil: el mapa ampliat queda fix a la pantalla (capçalera sempre visible), botó «Surt» a la barra i el requadre de carrers il·luminats ja no se solapa amb la barra |
 
 ## Contingut
 

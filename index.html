@@ -284,6 +284,15 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
  .maxbar{gap:6px;padding:8px}
  .maxbar .btn{flex:1 1 0;min-width:0}
 }
+
+/* v0.28: mapa ampliat fix a la pantalla, botó per sortir, sense solapaments */
+.chip.surt{display:inline-flex;align-items:center;gap:6px;border-color:var(--lamp);color:var(--lamp2)}
+@media(max-width:820px){
+ body.max .mapwrap{position:fixed;inset:0;height:auto;z-index:5}
+ body.max .mside{max-height:none;padding:8px 12px}
+ body.max .mside .lab{display:block;font-size:12px;margin:0 0 4px;color:var(--mute)}
+ body.max #vmax{border-color:var(--lamp)}
+}
 </style>
 
 <div class="app">
@@ -313,7 +322,7 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
       <p class="cfg-t">Configuració</p>
       <div class="cfg-f"><span>Aspecte</span><div class="seg" id="cfg-skin"><button type="button" data-v="fosc">De nit</button><button type="button" data-v="clar">De dia</button></div></div>
       <div class="cfg-f"><span>Perspectiva</span><div class="seg" id="cfg-vista"><button type="button" data-v="3d">En 3D</button><button type="button" data-v="top">Des de dalt</button></div></div>
-      <p class="cfg-v" id="cfg-v">Versió 0.27 · 19/12/2026, 8:34</p>
+      <p class="cfg-v" id="cfg-v">Versió 0.28 · 19/12/2026, 8:57</p>
     </div>
     <div class="mside" id="mside" hidden></div>
     <div class="maxbar" id="maxbar" hidden></div>
@@ -2015,12 +2024,13 @@ const curTab=()=>["obres","nit","ctx"].find(k=>$("tab-"+k).getAttribute("aria-se
 const PROXY={obres:["pass","all","restart"], nit:["next","auto","again"], ctx:["gnext","gswap","grestart"]};
 function buildMaxbar(){
   const t=curTab(), bar=$("maxbar");
-  let h=[["obres","1 · Entrenar"],["nit","2 · De nit"],["ctx","3 · Context"]].map(([k,l])=>`<button type="button" class="chip${k===t?" on":""}" data-tb="${k}">${l}</button>`).join("")+`<span class="sep"></span>`;
+  let h=[["obres","1 · Entrenar"],["nit","2 · De nit"],["ctx","3 · Context"]].map(([k,l])=>`<button type="button" class="chip${k===t?" on":""}" data-tb="${k}">${l}</button>`).join("")+`<button type="button" class="chip surt" data-surt="1" aria-label="Surt del mapa ampliat"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Surt</button><span class="sep"></span>`;
   if(t==="nit") h+=`<form id="mxf"><input type="text" id="mxprompt" aria-label="Inici de la frase" autocomplete="off"></form><span class="sep"></span>`;
   h+=PROXY[t].map(id=>`<button type="button" class="btn${id===PROXY[t][0]?"":" ghost"}" data-px="${id}"></button>`).join("");
   if(t==="nit") h+=`<span class="sep"></span><span class="meta">Càmera</span>`+["conjunt","segueix","fixa"].map(m=>`<button class="chip${CAM===m?" on":""}" type="button" data-cam="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("");
   bar.dataset.tab=t; bar.innerHTML=h;
   bar.querySelectorAll("[data-tb]").forEach(b=>b.onclick=()=>{ $("tab-"+b.dataset.tb).click(); syncMax(); });
+  bar.querySelectorAll("[data-surt]").forEach(b=>b.onclick=()=>setMax(false));
   bar.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>{ if(t==="nit") $("prompt").value=$("mxprompt").value; $(b.dataset.px).click(); });
   if(t==="nit"){ $("mxprompt").value=$("prompt").value; $("mxprompt").oninput=()=>{ $("prompt").value=$("mxprompt").value; };
     $("mxf").onsubmit=e=>{ e.preventDefault(); $("prompt").value=$("mxprompt").value; stopAuto(); step(); }; }
@@ -2038,7 +2048,7 @@ function syncMax(){
   else if(t==="obres" && $("tmeta").textContent) h=`<span class="meta">${esc($("tmeta").textContent)}</span>`;
   else if(t==="ctx" && $("gcands").innerHTML) h=`<p class="lab">Sortides candidates</p><div class="cands">${$("gcands").innerHTML}</div>`;
   if(ms.innerHTML!==h) ms.innerHTML=h;
-  ms.hidden=!h; ms.style.bottom=(bar.offsetHeight+24)+"px";
+  ms.hidden=!h; ms.style.bottom=Math.max(bar.offsetHeight+24, $("map").getBoundingClientRect().bottom-bar.getBoundingClientRect().top+10)+"px";
 }
 
 function syncCfg(){
@@ -2067,7 +2077,7 @@ totsBtn().forEach(escurca);
 new MutationObserver(ms=>{ for(const m of ms){ const n=m.target.nodeType===1?m.target:m.target.parentElement; const b=n&&n.closest&&n.closest(".btn"); if(b) escurca(b); else if(n&&n.id==="maxbar") n.querySelectorAll(".btn").forEach(escurca); } }).observe(document.body,{subtree:true,childList:true,characterData:true});
 MQM.addEventListener("change",()=>totsBtn().forEach(escurca));
 function setMax(on){
-  MAX=on; document.body.classList.toggle("max",on);
+  MAX=on; if(on) window.scrollTo(0,0); document.body.classList.toggle("max",on);
   $("vmax").setAttribute("aria-pressed",on); $("vmaxt").textContent=on?"Redueix":"Amplia";
   $("vmaxi").setAttribute("d", on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
   $("maxbar").hidden=!on; $("mside").hidden=true;
