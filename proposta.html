@@ -357,6 +357,10 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
 .acc-n{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--lamp);color:#1a1200;font:700 11.5px Inter,sans-serif}
 .accions .row{margin:0}
 .tabs button[aria-selected=true]{border-bottom-color:transparent}
+
+.lbl.espera{visibility:hidden}
+.lbl.cau{animation:cau .42s cubic-bezier(.5,0,.75,.2) both}
+@keyframes cau{from{translate:0 -160px;opacity:0}30%{opacity:1}to{translate:0 0;opacity:1}}
 </style>
 
 <div class="app">
@@ -386,7 +390,7 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
       <p class="cfg-t">Configuració</p>
       <div class="cfg-f"><span>Aspecte</span><div class="seg" id="cfg-skin"><button type="button" data-v="fosc">De nit</button><button type="button" data-v="clar">De dia</button></div></div>
       <div class="cfg-f"><span>Perspectiva</span><div class="seg" id="cfg-vista"><button type="button" data-v="3d">En 3D</button><button type="button" data-v="top">Des de dalt</button></div></div>
-      <p class="cfg-v" id="cfg-v">Versió 0.31 · 19/12/2026, 9:40</p>
+      <p class="cfg-v" id="cfg-v">Versió 0.31 · 19/12/2026, 9:50</p>
     </div>
     <div class="mside" id="mside" hidden></div>
     <div class="maxbar" id="maxbar" hidden></div>
@@ -1171,7 +1175,7 @@ map.on("load", () => {
       ["boolean",["feature-state","dim"],false],"#161c3c",
       ["boolean",["feature-state","nou"],false],"#3fb87a",
       "#34407a"],
-    "fill-extrusion-height":["+",["get","h"],["*",["coalesce",["feature-state","boost"],0],320]],
+    "fill-extrusion-height":["*",["coalesce",["feature-state","creix"],1],["+",["get","h"],["*",["coalesce",["feature-state","boost"],0],320]]],
     "fill-extrusion-opacity":0.92,"fill-extrusion-vertical-gradient":true}});
   map.addLayer({id:"lamp-dot",type:"circle",source:"lamps",paint:{
     "circle-radius":["interpolate",["linear"],["zoom"],11,1.2,13,2.2,15,4],
@@ -1368,6 +1372,30 @@ function setup(text){
   $("nbs").innerHTML = `<div class="meta">Encara no hi ha barris: totes les paraules estan on les ha posat l'atzar.</div>`;
   $("tab-nit").disabled = true; tab("obres");
   ["pass","all"].forEach(b=>$(b).disabled=false);
+  caiguda();
+}
+
+/* v0.31: en triar un tema, les paraules cauen una a una sobre el seu maó; primer a poc a poc, després cada cop més de pressa */
+let CAU=null;
+function caiguda(){
+  if(CAU){ CAU.forEach(clearTimeout); CAU=null; }
+  if(reduced || !M || !LBL.length) return;
+  const vist=new Set(), ord=[];
+  M.T.forEach(t=>{ const i=M.idx.get(t); if(i!==undefined && !vist.has(i)){ vist.add(i); ord.push(i); } });
+  M.city.forEach((_,i)=>{ if(!vist.has(i)) ord.push(i); });
+  ord.forEach(i=>{ LBL[i].el.classList.add("espera"); map.setFeatureState({source:"h",id:i},{creix:0.12}); });
+  busy=true; ["pass","all","restart"].forEach(b=>$(b).disabled=true);
+  CAU=[]; let t=250;
+  ord.forEach((i,k)=>{
+    CAU.push(setTimeout(()=>{
+      const el=LBL[i].el; el.classList.remove("espera"); el.classList.add("cau");
+      status(`Arriben les paraules · <b>${k+1}</b> de ${ord.length}`);
+      CAU.push(setTimeout(()=>{ el.classList.remove("cau"); map.setFeatureState({source:"h",id:i},{creix:1,boost:0.35}); }, 420));
+      CAU.push(setTimeout(()=>map.setFeatureState({source:"h",id:i},{boost:0}), 760));
+    }, t));
+    t += k<5 ? 420 : Math.max(16, 420*Math.pow(0.8,k-4));
+  });
+  CAU.push(setTimeout(()=>{ busy=false; ["pass","all","restart"].forEach(b=>$(b).disabled=false); status(`Abans d'entrenar · <b>${M.n}</b> edificis iguals · 0 carrers`); CAU=null; }, t+800));
 }
 function trainPass(done){
   if(busy || M.pass>=M.cuts.length){ done&&done(); return; }
