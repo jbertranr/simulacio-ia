@@ -392,7 +392,7 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
       <p class="cfg-t">Configuració</p>
       <div class="cfg-f"><span>Aspecte</span><div class="seg" id="cfg-skin"><button type="button" data-v="fosc">De nit</button><button type="button" data-v="clar">De dia</button></div></div>
       <div class="cfg-f"><span>Perspectiva</span><div class="seg" id="cfg-vista"><button type="button" data-v="3d">En 3D</button><button type="button" data-v="top">Des de dalt</button></div></div>
-      <p class="cfg-v" id="cfg-v">Versió 0.31 · 19/12/2026, 10:22</p>
+      <p class="cfg-v" id="cfg-v">Versió 0.32 · 19/12/2026, 10:36</p>
     </div>
     <div class="mside" id="mside" hidden></div>
     <div class="maxbar" id="maxbar" hidden></div>
@@ -1154,19 +1154,19 @@ map.on("load", () => {
     "line-width":1.3}});
   map.addLayer({id:"lit-glow",type:"line",source:"lit",layout:{"line-cap":"round","line-sort-key":["match",["get","c"],"sel",2,"dim",0,1]},paint:{
     "line-color":["match",["get","c"],"in","#3fc9b8","sel","#ffc400","#ffb23c"],"line-blur":["match",["get","c"],"sel",10,8],
-    "line-opacity":["match",["get","c"],"dim",0.35,"sel",0.95,["*",0.45,["get","p"]]],"line-width":["match",["get","c"],"sel",16,"dim",6,7]}});
+    "line-opacity":["match",["get","c"],"dim",0.35,"sel",0.95,["*",["*",0.45,["get","p"]],["coalesce",["get","w"],1]]],"line-width":["match",["get","c"],"sel",11,"dim",4.5,5]}});
   map.addLayer({id:"lamp-glow",type:"circle",source:"glow",paint:{
     "circle-color":["match",["get","c"],"in","#6fe0d0","#ffc55a"],"circle-blur":1,"circle-pitch-alignment":"map",
-    "circle-radius":["interpolate",["exponential",2],["zoom"],11,3,13,9,14,15,15,26],"circle-opacity":["match",["get","c"],"sel",0.8,["*",0.55,["get","p"]]]}});
+    "circle-radius":["interpolate",["exponential",2],["zoom"],11,3,13,9,14,15,15,26],"circle-opacity":["match",["get","c"],"sel",0.8,["*",["*",0.55,["get","p"]],["coalesce",["get","w"],1]]]}});
   map.addLayer({id:"lit-core",type:"line",source:"lit",layout:{"line-cap":"round","line-sort-key":["match",["get","c"],"sel",2,"dim",0,1]},paint:{
     "line-color":["match",["get","c"],"in","#b8fff4","sel","#ffd21f","dim","#eec07a","#fff0c2"],
-    "line-opacity":["match",["get","c"],"dim",0.9,"sel",1,["min",0.9,["+",0.3,["get","p"]]]],"line-width":["match",["get","c"],"sel",4.6,"dim",3.2,1.8]}});
+    "line-opacity":["match",["get","c"],"dim",0.9,"sel",1,["min",0.9,["+",0.3,["get","p"]]]],"line-width":["match",["get","c"],"sel",3.2,"dim",2.2,1.4]}});
   map.addLayer({id:"arrows",type:"symbol",source:"lit",layout:{
     "symbol-placement":"line","symbol-spacing":60,"icon-image":"arrow","icon-size":["+",0.7,["*",["get","p"],0.9]],
     "icon-allow-overlap":true,"icon-ignore-placement":true,"icon-rotation-alignment":"map","icon-pitch-alignment":"map"},
     paint:{"icon-opacity":["match",["get","c"],"dim",0.3,"sel",1,["min",1,["+",0.45,["get","p"]]]]}});
   map.addLayer({id:"trail",type:"line",source:"trail",layout:{"line-cap":"round","line-join":"round"},paint:{
-    "line-color":"#fff4cf","line-width":4,"line-dasharray":[1.5,1.2],"line-opacity":0.95}});
+    "line-color":"#fff4cf","line-width":2.8,"line-dasharray":[1.5,1.2],"line-opacity":0.95}});
   map.addLayer({id:"h",type:"fill-extrusion",source:"h",paint:{
     "fill-extrusion-color":["case",
       ["boolean",["feature-state","here"],false],"#ffffff",
@@ -1180,9 +1180,9 @@ map.on("load", () => {
     "fill-extrusion-height":["*",["coalesce",["feature-state","creix"],1],["+",["get","h"],["*",["coalesce",["feature-state","boost"],0],320]]],
     "fill-extrusion-opacity":0.92,"fill-extrusion-vertical-gradient":true}});
   map.addLayer({id:"lamp-dot",type:"circle",source:"lamps",paint:{
-    "circle-radius":["interpolate",["linear"],["zoom"],11,1.2,13,2.2,15,4],
+    "circle-radius":["interpolate",["linear"],["zoom"],11,1,13,1.8,15,3.2],
     "circle-color":["case",["==",["get","on"],1],["match",["get","c"],"in","#9ff3e8",["interpolate",["linear"],["get","p"],0,"#ffb23c",1,"#fffbe8"]],"#4a5590"],
-    "circle-stroke-width":["case",["==",["get","on"],1],1.5,0],"circle-stroke-color":"#ffcf6a"}});
+    "circle-stroke-width":["case",["==",["get","on"],1],1,0],"circle-stroke-color":"#ffcf6a"}});
   map.addLayer({id:"walker-glow",type:"circle",source:"walker",paint:{
     "circle-color":"#fff4cf","circle-blur":1,"circle-pitch-alignment":"map","circle-opacity":0.9,
     "circle-radius":["interpolate",["exponential",2],["zoom"],11,6,13,16,15,60]}});
@@ -1219,11 +1219,11 @@ map.on("load", () => {
 /* ---------- skins: dark night (default) and light ---------- */
 const SK = {
   fosc:{bg:"#080c1c",ground:"#0d1433",grid:"#161d42",vor:"#2e3970",vorO:"#6a79ba",vorL:"#7483c4",bar:"#d2dafc",st:"#2f3a70",stGrow:"#8f9cff",
-        out:"#ffb23c",inn:"#3fc9b8",outC:"#fff0c2",inC:"#b8fff4",selG:"#ffc400",selC:"#ffd21f",dimC:"#eec07a",lampG:"#ffc55a",lampGin:"#6fe0d0",dotOff:"#4a5590",dotOn0:"#ffb23c",dotOn1:"#fffbe8",dotIn:"#9ff3e8",dotStroke:"#ffcf6a",
+        out:"#ffb23c",inn:"#3fc9b8",outC:"#fff0c2",inC:"#b8fff4",selG:"#ffc400",selC:"#ffd21f",dimC:"#eec07a",gris:"#8e97bd",lampG:"#ffc55a",lampGin:"#6fe0d0",dotOff:"#4a5590",dotOn0:"#ffb23c",dotOn1:"#fffbe8",dotIn:"#9ff3e8",dotStroke:"#ffcf6a",
         trail:"#fff4cf",here:"#ffffff",boost:"#ffbf47",sel:"#ffffff",nb:"#6fe0d0",seen:"#ffe6a6",dim:"#161c3c",nou:"#3fb87a",house:"#34407a",
         walkG:"#fff4cf",walkS:"#ffbf47",arrow:"arrow",gHouse:"#2a3366",gDim:"#141a38",key:"#ffd27a",halo:"#ffc94d"},
   clar:{bg:"#f3f1eb",ground:"#e9e6dd",grid:"#dcd7ca",vor:"#ffffff",vorO:"#c7c0ae",vorL:"#bdb6a3",bar:"#3f4458",st:"#9aa2b6",stGrow:"#2f6fe0",
-        out:"#f29a1a",inn:"#13a593",outC:"#c05f00",inC:"#0b7d70",selG:"#ffb000",selC:"#d06a00",dimC:"#c7a777",lampG:"#ffb340",lampGin:"#3cc4b2",dotOff:"#cfcabd",dotOn0:"#f29a1a",dotOn1:"#c05f00",dotIn:"#13a593",dotStroke:"#c05f00",
+        out:"#f29a1a",inn:"#13a593",outC:"#c05f00",inC:"#0b7d70",selG:"#ffb000",selC:"#d06a00",dimC:"#c7a777",gris:"#8f8b82",lampG:"#ffb340",lampGin:"#3cc4b2",dotOff:"#cfcabd",dotOn0:"#f29a1a",dotOn1:"#c05f00",dotIn:"#13a593",dotStroke:"#c05f00",
         trail:"#3a4160",here:"#1f2a5a",boost:"#f29a1a",sel:"#1f2a5a",nb:"#13a593",seen:"#f3c766",dim:"#e4e1d8",nou:"#3fa66a",house:"#b4bccf",
         walkG:"#f29a1a",walkS:"#c05f00",arrow:"arrow-dark",gHouse:"#b4bccf",gDim:"#e4e1d8",key:"#e08a00",halo:"#ffb340"}
 };
@@ -1239,11 +1239,11 @@ function paintSkin(k){
   pp("voreres","fill-color",P.vor); pp("voreres","fill-outline-color",P.vorO); pp("vorada","line-color",P.vorL);
   pp("barris-line","line-color",P.bar);
   pp("s-base","line-color",["case",[">",grow,0],P.stGrow,P.st]);
-  pp("lit-glow","line-color",["match",["get","c"],"in",P.inn,"sel",P.selG,P.out]);
+  pp("lit-glow","line-color",["match",["get","c"],"in",P.inn,"sel",P.selG,["interpolate",["linear"],["coalesce",["get","w"],1],0,P.gris,1,P.out]]);
   pp("lamp-glow","circle-color",["match",["get","c"],"in",P.lampGin,"sel",P.selG,P.lampG]);
-  pp("lit-core","line-color",["match",["get","c"],"in",P.inC,"sel",P.selC,"dim",P.dimC,P.outC]);
-  pp("lamp-dot","circle-color",["case",["==",["get","on"],1],["match",["get","c"],"in",P.dotIn,["interpolate",["linear"],["get","p"],0,P.dotOn0,1,P.dotOn1]],P.dotOff]);
-  pp("lamp-dot","circle-stroke-color",P.dotStroke);
+  pp("lit-core","line-color",["match",["get","c"],"in",P.inC,"sel",P.selC,"dim",P.dimC,["interpolate",["linear"],["coalesce",["get","w"],1],0,P.gris,1,P.outC]]);
+  pp("lamp-dot","circle-color",["case",["==",["get","on"],1],["match",["get","c"],"in",P.dotIn,["case",["<",["coalesce",["get","w"],1],0.5],P.gris,["interpolate",["linear"],["get","p"],0,P.dotOn0,1,P.dotOn1]]],P.dotOff]);
+  pp("lamp-dot","circle-stroke-color",["case",["<",["coalesce",["get","w"],1],0.5],P.gris,P.dotStroke]);
   if(map.getLayer("arrows")) map.setLayoutProperty("arrows","icon-image",P.arrow);
   pp("trail","line-color",P.trail);
   pp("h","fill-extrusion-color",["case",
@@ -1499,6 +1499,7 @@ function selectWord(i){
     + (I.length?`<br><span style="color:var(--nb)">Abans hi sol anar</span>: ${I.map(([j])=>esc(M.city[j])).join(", ")}.`:"");
   status(`Continuïtat de «${esc(w)}» · <b>${O.length}</b> carrers de sortida`);
   map.easeTo({center:GEO[i], zoom:Math.max(map.getZoom(),13), duration:reduced?0:700});
+  CALID=1;
   if(reduced){ drawLines(L,1); return; }
   const t0=performance.now(), D=900;
   const tick=now=>{ const t=(now-t0)/D; drawLines(L,ease(Math.min(1,t))); if(t<1) selRaf=requestAnimationFrame(tick); };
@@ -1553,7 +1554,7 @@ const lerp = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
 const brg = (a,b) => Math.atan2(b[0]-a[0], b[1]-a[1])*180/Math.PI;
 let ALT=[];
 function clearLights(){
-  cancelAnimationFrame(raf); anim=false;
+  cancelAnimationFrame(raf); anim=false; CALID=1;
   ALT.forEach(id=>LBL[id]&&LBL[id].el.classList.remove("alt")); ALT=[];
   if(!map.getSource("lit")) return;
   ["lit","glow","lamps"].forEach(s=>map.getSource(s).setData(EMPTY));
@@ -1582,16 +1583,24 @@ function lampsOn(A,B){
   for(let j=1;j<=n;j++){ const f=j/(n+1); out.push({f, at:lerp(A,B,f)}); }
   return out;
 }
+/* v0.32: els carrers candidats es dibuixen primer en gris i després s'escalfen fins al groc o taronja */
+let CALID=1;
+function escalfa(L, done){
+  if(reduced){ CALID=1; drawLines(L,1); done&&done(); return; }
+  const t0=performance.now(), D=650;
+  const tick=now=>{ const t=Math.min(1,(now-t0)/D); CALID=ease(t); drawLines(L,1); if(t<1) raf=requestAnimationFrame(tick); else { CALID=1; done&&done(); } };
+  raf=requestAnimationFrame(tick);
+}
 function drawLines(L, t, lampT){
   if(lampT===undefined) lampT=t;
   const lit=[], glow=[], lamps=[];
   L.forEach(l=>{
     const reach=Math.min(1,t);
-    if(reach>0.02) lit.push({type:"Feature",properties:{p:l.p,c:l.c||"out"},geometry:{type:"LineString",coordinates:l.path?pcut(l.path,reach)[0]:[l.A,lerp(l.A,l.B,reach)]}});
+    if(reach>0.02) lit.push({type:"Feature",properties:{p:l.p,c:l.c||"out",w:CALID},geometry:{type:"LineString",coordinates:l.path?pcut(l.path,reach)[0]:[l.A,lerp(l.A,l.B,reach)]}});
     if(l.c!=="dim") l.lamps.forEach(m=>{
       const on = m.f<=Math.min(1,lampT);
-      lamps.push({type:"Feature",properties:{on:on?1:0,p:l.p,c:l.c||"out"},geometry:{type:"Point",coordinates:m.at}});
-      if(on) glow.push({type:"Feature",properties:{p:l.p,c:l.c||"out"},geometry:{type:"Point",coordinates:m.at}});
+      lamps.push({type:"Feature",properties:{on:on?1:0,p:l.p,c:l.c||"out",w:CALID},geometry:{type:"Point",coordinates:m.at}});
+      if(on) glow.push({type:"Feature",properties:{p:l.p,c:l.c||"out",w:CALID},geometry:{type:"Point",coordinates:m.at}});
     });
   });
   map.getSource("lit").setData({type:"FeatureCollection",features:lit});
@@ -1608,9 +1617,9 @@ function light(list, done){
   map.getSource("trail").setData(EMPTY);
   LINES = buildLines(list);
   aim(list);
-  if(reduced || !LINES.length){ drawLines(LINES,1); done&&done(); return; }
-  anim=true; const t0=performance.now(), D=1100;
-  const tick=now=>{ const t=(now-t0)/D; drawLines(LINES,ease(Math.min(1,t))); if(t<1) raf=requestAnimationFrame(tick); else { anim=false; done&&done(); } };
+  if(reduced || !LINES.length){ CALID=1; drawLines(LINES,1); done&&done(); return; }
+  anim=true; CALID=0; const t0=performance.now(), D=1100;
+  const tick=now=>{ const t=(now-t0)/D; drawLines(LINES,ease(Math.min(1,t))); if(t<1) raf=requestAnimationFrame(tick); else setTimeout(()=>escalfa(LINES,()=>{ anim=false; done&&done(); }),250); };
   raf=requestAnimationFrame(tick);
 }
 /* camera modes during inference:
@@ -1922,7 +1931,7 @@ const sq = (c,s) => [[[c[0]-s,c[1]-s],[c[0]+s,c[1]-s],[c[0]+s,c[1]+s],[c[0]-s,c[
 function gState(w,st){ map.setFeatureState({source:"gh",id:G.ids[w]},st); }
 function gClass(w,c,on){ G.lbl[w] && G.lbl[w].getElement().classList.toggle(c,on); }
 function gStop(){ cancelAnimationFrame(G.raf); G.timers.forEach(clearTimeout); G.timers=[]; G.anim=false; }
-function gClearLights(){ ["lit","glow","lamps","halo"].forEach(s=>map.getSource(s).setData(EMPTY)); Object.keys(GX.pos).forEach(w=>{ gState(w,{boost:0}); gClass(w,"cand",false); }); }
+function gClearLights(){ CALID=1; ["lit","glow","lamps","halo"].forEach(s=>map.getSource(s).setData(EMPTY)); Object.keys(GX.pos).forEach(w=>{ gState(w,{boost:0}); gClass(w,"cand",false); }); }
 function gReset(){
   gStop(); gClearLights();
   Object.keys(GX.pos).forEach(w=>{ gState(w,{seen:false,here:false,key:false}); ["on","key","here","cand"].forEach(c=>gClass(w,c,false)); });
@@ -1972,9 +1981,10 @@ function gLines(defs, done){
   const L=defs.map(d=>{ const all=lampsOn(gp(d.a),gp(d.b));
     const lamps = d.p<0.2 ? [] : d.p<0.6 ? all.filter((_,i)=>i%3===1) : all;
     return {A:gp(d.a),B:gp(d.b),p:d.p,lamps}; });
-  if(reduced){ drawLines(L,1); done&&done(); return; }
+  if(reduced){ CALID=1; drawLines(L,1); done&&done(); return; }
   G.anim=true; const t0=performance.now(), D=1300;
-  const tick=now=>{ const t=(now-t0)/D; drawLines(L,ease(Math.min(1,t))); if(t<1) G.raf=requestAnimationFrame(tick); else { G.anim=false; done&&done(); } };
+  CALID=0;
+  const tick=now=>{ const t=(now-t0)/D; drawLines(L,ease(Math.min(1,t))); if(t<1) G.raf=requestAnimationFrame(tick); else setTimeout(()=>{ const t1=performance.now(); const k=n=>{ const u=Math.min(1,(n-t1)/650); CALID=ease(u); drawLines(L,1); if(u<1) G.raf=requestAnimationFrame(k); else { CALID=1; G.anim=false; done&&done(); } }; G.raf=requestAnimationFrame(k); },250); };
   G.raf=requestAnimationFrame(tick);
 }
 function gWalk(a,b,done){

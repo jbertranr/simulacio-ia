@@ -25,6 +25,7 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.29 | [3d5bacd](../../commit/3d5bacd) | Icones superiors del mateix color i centrades; cada botó porta una icona que indica què fa; al mòbil, la barra del mapa ampliat en dues files (pestanyes a dalt, botons a sota) i cap botó tallat |
 | v0.30 | [645a1e0](../../commit/645a1e0) | Actualització automàtica: en obrir-se o tornar a primer pla, la pàgina comprova si GitHub ja serveix una versió més nova i, si n'hi ha, la carrega sola (evita la còpia guardada del mòbil) |
 | v0.31 | Mòbil: mapa fix a dalt i només fa scroll el text; botonera de cada pestanya enganxada a la pestanya; caixes d'explicació amb estructura; les paraules cauen sobre els maons en triar un tema; a De nit, paraules per fases (context, candidates, triada) |
+| v0.32 | Els carrers candidats es dibuixen primer en gris i després passen al groc o taronja; línies i fanals més prims |
 
 ## Contingut
 
