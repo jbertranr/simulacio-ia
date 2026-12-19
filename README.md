@@ -21,7 +21,8 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.25 | [5adf957](../../commit/5adf957) | Mòbil: el títol ja no queda tapat (botons del mapa com a icones) i s'amaga la barra buida; a De nit, el carrer cap a la paraula triada en groc intens i la resta de candidates amb un traç suau |
 | v0.26 | [1511d45](../../commit/1511d45) | Botó de configuració (aspecte de nit o de dia, perspectiva, versió amb data i hora); requadres de la frase més marcats; al mòbil, els botons de cada apartat en una sola fila |
 | v0.27 | [4dec623](../../commit/4dec623) | Mòbil: el títol es manté amb el mapa ampliat; botons amb text curt, cadascun en una sola línia; barra del mapa ampliat més compacta |
-| v0.28 | vegeu l'historial | Mòbil: el mapa ampliat queda fix a la pantalla (capçalera sempre visible), botó «Surt» a la barra i el requadre de carrers il·luminats ja no se solapa amb la barra |
+| v0.28 | [541734e](../../commit/541734e) | Mòbil: el mapa ampliat queda fix a la pantalla (capçalera sempre visible), botó «Surt» a la barra i el requadre de carrers il·luminats ja no se solapa amb la barra |
+| v0.29 | vegeu l'historial | Icones superiors del mateix color i centrades; cada botó porta una icona que indica què fa; al mòbil, la barra del mapa ampliat en dues files (pestanyes a dalt, botons a sota) i cap botó tallat |
 
 ## Contingut
 
