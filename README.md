@@ -31,6 +31,7 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.35 | El tema «Tràmits de Mataró» queda amagat (el text continua a la pàgina i al corpus, però no surt a la llista de temes) |
 | v0.36 | Pestanya «El context» nova sobre la ciutat entrenada: context escrit, d'exemple o dictat amb el micròfon (les paraules cauen en blau sobre el seu edifici; les desconegudes surten «fora de la ciutat»), sis normes per a la resposta, resposta amb context i sense amb els mateixos daus i barres comparades; l'exemple del futbol passa a ser un exemple guiat plegable |
 | v0.37 | Pestanya «4 · Rodets» a pantalla completa, sense mapa, amb el mateix model entrenat (sense reentrenar): context actual, tres candidats amb probabilitat, pas a pas o tota la frase, tria «sempre el primer» o ponderada entre els tres amb temperatura, i dues proves (canvia el context; canvia el corpus). Botó «Prova el model» a Entrenar |
+| v0.38 | A «Rodets», la finestra de context en tres blocs: el que hi afegeixes tu (escrit, dictat, idees i normes, amb interruptor), la pregunta i el que ha dit el model; sota cada rodet, la probabilitat sense el teu bloc; i la resposta amb i sense el teu bloc, amb els mateixos daus |
 
 ## Contingut
 
