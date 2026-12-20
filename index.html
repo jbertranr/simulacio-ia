@@ -415,6 +415,86 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
 #guiat>summary .ct{white-space:nowrap}
 .avis{border:1px dashed var(--edge);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--mute)}
 .avis b{color:var(--ink)}
+
+/* v0.37: pestanya Rodets / Jackpot, a pantalla completa i sense mapa */
+.tabs{grid-template-columns:repeat(4,1fr)}
+.tabs button{padding-left:4px;padding-right:4px}
+@media(max-width:820px){ .tabs button{font-size:13.5px;padding:12px 2px} }
+.rod{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.rod[hidden]{display:none}
+body.rodon{overflow:hidden}
+.rod-in{max-width:860px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.rod-cap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.rod-cap h2{font:600 22px/1.2 Outfit,sans-serif;margin:0;flex:1 1 auto}
+.rod-cap .btn{min-height:40px;padding:8px 14px}
+.rod-mod{font-size:13px;color:var(--mute);margin:0 0 12px}
+.rod-mod b{color:var(--ink);font-weight:600}
+.rod-txt{background:var(--panel);border:1px solid #3d4a85;border-radius:10px;padding:14px 16px;font-size:19px;line-height:1.6;min-height:64px}
+.rod-txt .p{color:var(--ink)}
+.rod-txt .g{color:var(--lamp2);background:#ffbf4714;border-radius:5px;padding:0 3px;margin:0 1px;border-bottom:2px solid #ffbf4766}
+.rod-txt .g.new{animation:pop .6s ease-out;background:#ffbf473a}
+.rod-txt .sig{font-size:12px;color:var(--mute);vertical-align:middle}
+.rod-txt .cur{display:inline-block;width:9px;height:1.1em;vertical-align:-3px;background:var(--lamp);margin-left:3px;animation:parpella 1s steps(1) infinite}
+@keyframes parpella{50%{opacity:0}}
+.rod-ctxinfo{font-size:13px;color:var(--mute);margin:6px 0 0}
+.rod-ctxinfo b{color:var(--ink);font-weight:600}
+.reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 6px;padding:14px;border-radius:16px;background:linear-gradient(180deg,#1b2350,#0f1530);border:1px solid var(--edge);box-shadow:inset 0 2px 12px #0008}
+[data-skin=clar] .reels{background:linear-gradient(180deg,#fff,#f1ede4);box-shadow:inset 0 2px 10px #0001}
+.reel{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.reel-n{font:600 12px Outfit,sans-serif;color:var(--mute);text-align:center;letter-spacing:.04em}
+.reel-w{position:relative;height:64px;overflow:hidden;border-radius:10px;background:var(--panel);border:2px solid var(--edge);transition:border-color .3s,box-shadow .3s}
+.reel-w::before,.reel-w::after{content:"";position:absolute;left:0;right:0;height:16px;z-index:1;pointer-events:none}
+.reel-w::before{top:0;background:linear-gradient(var(--panel),transparent)}
+.reel-w::after{bottom:0;background:linear-gradient(transparent,var(--panel))}
+.reel-s{position:absolute;left:0;right:0;top:0;will-change:transform}
+.reel-s div{height:64px;display:flex;align-items:center;justify-content:center;font:600 clamp(15px,3.6vw,22px)/1.1 Outfit,sans-serif;color:var(--ink);text-align:center;padding:0 6px;overflow-wrap:anywhere}
+.reel-s div.sig{font-size:14px;color:var(--mute)}
+.reel.gira .reel-s div{color:var(--mute);filter:blur(.6px)}
+.reel.tria .reel-w{border-color:var(--lamp);box-shadow:0 0 0 3px #ffbf4740,0 0 22px #ffbf4766}
+.reel.tria .reel-s div{color:var(--lamp2)}
+.reel.fora .reel-w{opacity:.55}
+.reel-p{height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--edge);overflow:hidden}
+.reel-p i{display:block;height:100%;background:var(--lamp);border-radius:99px;transition:width .5s}
+.reel-v{font-size:13px;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+.reel-v small{display:block;color:var(--mute);font-size:11.5px}
+.rod-resta{font-size:13px;color:var(--mute);margin:4px 0 0;text-align:center}
+.rod-dau{font-size:13px;color:var(--mute);margin:6px 0 0;text-align:center;min-height:1.4em}
+.rod-dau b{color:var(--lamp2)}
+.rod-acc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.rod-acc .btn{flex:1 1 140px}
+.rod-ex{font-size:13px;color:var(--mute);background:var(--soft);border:1px solid var(--edge);border-left:3px solid var(--nb);border-radius:8px;padding:10px 12px;margin:10px 0}
+.rod-ex b{color:var(--ink)}
+.rod .card .seg{display:inline-flex;border:1px solid var(--edge);border-radius:999px;overflow:hidden}
+.rod .seg button{background:var(--panel);color:var(--ink);border:0;padding:8px 14px;font:13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.rod .seg button.on{background:#ffbf4726;color:var(--lamp2);font-weight:600}
+.rod input[type=text],.rod select{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;font:16px Inter,sans-serif}
+.rod-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+@media(max-width:560px){ .rod-duo{grid-template-columns:1fr} }
+.rod-col{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 12px}
+.rod-col h4{font:600 14px Outfit,sans-serif;margin:0 0 2px}
+.rod-col .q{font-size:13px;color:var(--mute);margin:0 0 8px}
+.rod-col .q b{color:var(--ink)}
+.rod-bar{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.rod-bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rod-bar .t{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.rod-bar .t i{display:block;height:100%;background:var(--mute)}
+.rod-bar.u .t i{background:var(--lamp)}
+.rod-bar.u span:first-child{color:var(--lamp2);font-weight:600}
+.rod-bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.rod-ver{font-size:14px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--edge)}
+.rod-ver b{color:var(--lamp2)}
+@media(max-width:820px){
+ .rod-cap{flex-wrap:nowrap}
+ .rod-cap h2{font-size:20px}
+ .rod-sub{display:none}
+ .rod-cap .btn{min-height:36px;padding:6px 10px;font-size:13.5px;white-space:nowrap}
+ .rod-txt{font-size:17px;padding:12px 14px}
+ .rod-ctxinfo,.rod-mod{font-size:12.5px}
+ .reels{padding:10px;gap:8px;margin-top:12px}
+ .rod-pre{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+ .rod-pre .chip{flex:none}
+}
+@media(prefers-reduced-motion:reduce){ .rod-txt .g.new{animation:none} .rod-txt .cur{animation:none} }
 </style>
 
 <div class="app">
@@ -445,7 +525,7 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
       <p class="cfg-t">Configuració</p>
       <div class="cfg-f"><span>Aspecte</span><div class="seg" id="cfg-skin"><button type="button" data-v="fosc">De nit</button><button type="button" data-v="clar">De dia</button></div></div>
       <div class="cfg-f"><span>Perspectiva</span><div class="seg" id="cfg-vista"><button type="button" data-v="3d">En 3D</button><button type="button" data-v="top">Des de dalt</button></div></div>
-      <p class="cfg-v" id="cfg-v">Versió 0.36 · 19/12/2026, 12:38</p>
+      <p class="cfg-v" id="cfg-v">Versió 0.37 · 20/12/2026 (prova)</p>
     </div>
     <div class="mside" id="mside" hidden></div>
     <div class="maxbar" id="maxbar" hidden></div>
@@ -456,6 +536,7 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
       <button id="tab-obres" role="tab" aria-selected="true">1 · Entrenar</button>
       <button id="tab-nit" role="tab" aria-selected="false">2 · Inferència<span class="tb-bloc">Cal entrenar</span></button>
       <button id="tab-ctx" role="tab" aria-selected="false">3 · El context</button>
+      <button id="tab-rod" role="tab" aria-selected="false" aria-haspopup="dialog">4 · Rodets<span class="tb-bloc">Cal entrenar</span></button>
     </div>
     <div class="accions" id="accions">
       <div class="acc" id="acc-obres" role="toolbar" aria-label="Accions al mapa de la pestanya Entrenar">
@@ -504,6 +585,8 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
           <div class="bar"><div id="prog"></div></div>
           <p class="meta" id="tmeta"></p>
           <div class="now" id="tnow"></div>
+          <div class="row"><button class="btn ghost" id="prova" type="button" disabled>Prova el model</button></div>
+          <p class="meta" style="margin:0">Obre els rodets amb aquest mateix model, sense tornar-lo a entrenar.</p>
         </details>
 
         <details class="card" open>
@@ -656,6 +739,76 @@ body:not(.max) .cfg{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px
         </details>
       </section>
     </div>
+  </div>
+</div>
+
+<div class="rod" id="rod" hidden role="dialog" aria-modal="true" aria-labelledby="rod-t">
+  <div class="rod-in">
+    <div class="rod-cap">
+      <h2 id="rod-t">Rodets<span class="rod-sub">: el fragment següent</span></h2>
+      <button class="btn ghost" id="rod-surt" type="button">Torna a la ciutat</button>
+    </div>
+    <p class="rod-mod" id="rod-mod"></p>
+
+    <p class="lab" style="margin-top:4px">El context fins ara</p>
+    <div class="rod-txt" id="rod-txt" aria-live="polite"></div>
+    <p class="rod-ctxinfo" id="rod-ci"></p>
+
+    <div class="reels" id="reels" aria-label="Els tres candidats principals">
+      <div class="reel" data-r="0"><span class="reel-n">1r CANDIDAT</span><div class="reel-w"><div class="reel-s"></div></div><div class="reel-p"><i></i></div><div class="reel-v"></div></div>
+      <div class="reel" data-r="1"><span class="reel-n">2n CANDIDAT</span><div class="reel-w"><div class="reel-s"></div></div><div class="reel-p"><i></i></div><div class="reel-v"></div></div>
+      <div class="reel" data-r="2"><span class="reel-n">3r CANDIDAT</span><div class="reel-w"><div class="reel-s"></div></div><div class="reel-p"><i></i></div><div class="reel-v"></div></div>
+    </div>
+    <p class="rod-resta" id="rod-resta"></p>
+    <p class="rod-dau" id="rod-dau"></p>
+
+    <div class="rod-acc">
+      <button class="btn" id="rod-pas" type="button">Pas a pas</button>
+      <button class="btn ghost" id="rod-auto" type="button">Tota la frase</button>
+      <button class="btn ghost" id="rod-reset" type="button">Torna a la pregunta</button>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="ct">Pregunta</span><span class="ch">L'inici del text</span></summary>
+      <form id="rod-f"><input type="text" id="rod-q" aria-label="Pregunta o inici del text" autocomplete="off"></form>
+      <div class="row rod-pre" id="rod-pre" style="margin-top:8px"></div>
+    </details>
+
+    <details class="card" open>
+      <summary><span class="ct">Com tria</span><span class="ch">Sempre el primer o tria ponderada</span></summary>
+      <div class="seg" id="rod-mode" role="group" aria-label="Com tria el següent fragment"><button type="button" data-v="primer" class="on">Sempre el primer</button><button type="button" data-v="pond">Tria ponderada</button></div>
+      <div id="rod-tz" hidden style="margin-top:12px">
+        <div class="tempr"><input type="range" id="rod-temp" min="0.3" max="2" step="0.1" value="1" aria-label="Temperatura"><b id="rod-tv">1.0</b></div>
+        <p class="meta" style="margin:4px 0 0">Temperatura baixa: el primer s'endú gairebé tot el pes. Alta: els pesos s'igualen. Canvia el repartiment, però no l'ordre dels rodets, i no reentrena el model.</p>
+      </div>
+      <p class="meta" id="rod-mi" style="margin:10px 0 0"></p>
+    </details>
+
+    <div class="rod-ex">
+      <b>Què veus.</b> Els tres rodets són una mostra: els tres fragments amb més probabilitat, no tot el vocabulari. Cada fragment d'aquesta ciutat és una paraula sencera o un signe (punt o coma); els models reals treballen amb tokens, que sovint són trossos de paraula. Els percentatges no són il·lustratius: els calcula aquest model didàctic a partir dels comptatges del text amb què l'has entrenat, i no són els d'un model real.
+    </div>
+
+    <details class="card" id="rod-p1">
+      <summary><span class="ct">Prova 1</span><span class="ch">Mateix model, canvia només el context</span></summary>
+      <p class="meta" style="margin:0 0 8px">El model no es toca. Només canvia el text que hi ha abans del fragment que ha de predir.</p>
+      <div class="rod-duo" style="margin-top:0">
+        <div><p class="lab" style="margin-top:0">Context A</p><input type="text" id="p1a" aria-label="Context A" autocomplete="off"></div>
+        <div><p class="lab" style="margin-top:0">Context B</p><input type="text" id="p1b" aria-label="Context B" autocomplete="off"></div>
+      </div>
+      <div class="row"><button class="btn ghost" id="p1go" type="button">Compara els dos contextos</button></div>
+      <div id="p1out"></div>
+    </details>
+
+    <details class="card" id="rod-p2">
+      <summary><span class="ct">Prova 2</span><span class="ch">Mateixa pregunta, canvia el corpus</span></summary>
+      <p class="meta" style="margin:0 0 8px">Ara la pregunta no es toca. S'entrena una segona ciutat amb un altre text i es comparen. La ciutat que ja tens i els rodets no canvien.</p>
+      <p class="lab" style="margin-top:0">Pregunta</p>
+      <input type="text" id="p2q" aria-label="Pregunta de la prova 2" autocomplete="off">
+      <p class="lab">Text d'entrenament de la ciutat B</p>
+      <select id="p2c" aria-label="Text d'entrenament de la ciutat B"></select>
+      <div class="row"><button class="btn ghost" id="p2go" type="button">Entrena la ciutat B i compara</button></div>
+      <div id="p2out"></div>
+    </details>
   </div>
 </div>
 
@@ -3739,7 +3892,7 @@ $("cfg-vista").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; c
 const MQM=matchMedia("(max-width:820px)");
 const CURT={"Entrena una passada":"Una passada","Torna a començar":"Reinicia","Reinicia la frase":"Reinicia","Llegeix la pregunta":"Llegeix","Canvia només la temporada":"Temporada","Encén els fanals":"Encén fanals","Fes una ciutat nova amb aquest text":"Ciutat nova","Receptes d'exemple":"Receptes","Fes la pregunta a totes dues":"Pregunta a totes dues","Afina amb aquest text":"Afina","Entrena-ho tot":"Entrena tot"};
 const LLARG=Object.fromEntries(Object.entries(CURT).map(([a,b])=>[b,a]));
-const ICO={"Entrena una passada":"play","Una passada":"play","Entrena-ho tot":"ff","Entrena tot":"ff","Torna a començar":"rot","Reinicia":"rot","Reinicia la frase":"rot","Nova frase":"rot","Afina amb aquest text":"tune","Afina":"tune","Llegeix la pregunta":"book","Llegeix":"book","Canvia només la temporada":"cal","Temporada":"cal","Encén els fanals":"bulb","Encén fanals":"bulb","Tria el carrer":"route","Automàtic":"auto","Una paraula":"play","Tota la frase":"ff","Atura":"pause","Fes una ciutat nova amb aquest text":"city","Ciutat nova":"city","Receptes d'exemple":"list","Receptes":"list","Fes la pregunta a totes dues":"cmp","Pregunta a totes dues":"cmp"};
+const ICO={"Entrena una passada":"play","Una passada":"play","Entrena-ho tot":"ff","Entrena tot":"ff","Torna a començar":"rot","Reinicia":"rot","Reinicia la frase":"rot","Nova frase":"rot","Afina amb aquest text":"tune","Afina":"tune","Llegeix la pregunta":"book","Llegeix":"book","Canvia només la temporada":"cal","Temporada":"cal","Encén els fanals":"bulb","Encén fanals":"bulb","Tria el carrer":"route","Automàtic":"auto","Una paraula":"play","Tota la frase":"ff","Atura":"pause","Fes una ciutat nova amb aquest text":"city","Ciutat nova":"city","Receptes d'exemple":"list","Receptes":"list","Fes la pregunta a totes dues":"cmp","Pregunta a totes dues":"cmp","Pas a pas":"play","Torna a la pregunta":"rot","Prova el model":"play"};
 function escurca(b){
   posaIco(b);
   const t=b.textContent.trim();
@@ -3762,6 +3915,232 @@ function setMax(on){
 }
 $("vmax").onclick=()=>setMax(!MAX);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && MAX && !e.target.closest("input,textarea")) setMax(false); });
+
+/* ---------- v0.37: pestanya Rodets (encàrrec 018) ----------
+   Fa servir el mateix model entrenat (MA) i el mateix motor (dist), sense reentrenar-lo.
+   Els rodets mostren els tres fragments amb més probabilitat per al pas següent. */
+const RD={m:null, emp:"", q:"", ctx:[], pl:0, gen:[], d:null, top:[], busy:false, auto:false, fi:false, nou:false, mode:"primer", temp:1, rs:777, tm:[], B:{}};
+const rr=()=>(RD.rs=RD.rs*16807%2147483647)/2147483647;
+const SIGN={".":"punt",",":"coma"};
+const rdW = w => SIGN[w] ? `(${SIGN[w]})` : w;
+const pct = p => p>=0.9995 ? "100 %" : p<0.001 ? "<0,1 %" : (p*100).toFixed(p<0.1?1:0).replace(".",",")+" %";
+const empremta = m => m ? [m.name,m.pass,m.cuts.length,m.pos,m.edges.size,m.n].join("|") : "";
+const rdDesc = m => `la ciutat entrenada amb <b>${esc(m.name)}</b> (${m.pass} de ${m.cuts.length} passades, ${m.pos} paraules llegides, ${m.n} edificis, ${m.edges.size} carrers)`;
+function rdDist(m, c, T, pl){ const kM=M, kU=UI; M=m; UI=UIN; try{ return dist(c, T, pl); } finally{ M=kM; UI=kU; } }
+function rdMatch(m, c){
+  const n=c.length, maps=[null,m.n2,m.n3,m.n4,m.n5];
+  for(let k=Math.min(4,winN(),n);k>=1;k--){ if(maps[k].has(c.slice(n-k).join(" "))) return c.slice(n-k); }
+  return [];
+}
+const rdT = () => RD.mode==="pond" ? RD.temp : 1;
+const rdTimer = (f,ms) => { const t=setTimeout(f,ms); RD.tm.push(t); return t; };
+function rdAtura(){ RD.tm.forEach(clearTimeout); RD.tm=[]; RD.busy=false; }
+function rdKey(m){ const k=Object.keys(THEMES).find(k=>THEMES[k].name===m.name); return k || null; }
+function rdPresets(){ return [...document.querySelectorAll("#presets .chip")].map(b=>b.textContent); }
+
+function obreRodets(){
+  if(!MA || $("tab-rod").disabled) return;
+  stopAuto(); if(REC) REC.stop();
+  if(RD.m!==MA || RD.emp!==empremta(MA)){ RD.q=$("prompt").value.trim() || rdPresets()[0] || ""; RD.B={}; $("p1out").innerHTML=""; $("p2out").innerHTML=""; rdProvesInicials(); }
+  RD.m=MA; RD.emp=empremta(MA);
+  $("rod-mod").innerHTML=`Model: ${rdDesc(MA)}. Els rodets fan servir aquest mateix model i el seu estat, sense tornar-lo a entrenar.`+(MA.pass<MA.cuts.length?" Encara no està acabat d'entrenar: el fan servir tal com està ara.":"");
+  $("rod-pre").innerHTML=rdPresets().map(p=>`<button class="chip" type="button">${esc(p)}</button>`).join("");
+  $("rod-pre").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ $("rod-q").value=b.textContent; rdReset(); });
+  $("rod-q").value=RD.q;
+  $("rod").hidden=false; document.body.classList.add("rodon");
+  rdReset();
+  $("rod").scrollTop=0;
+}
+function tancaRodets(){ rdAtura(); rdStopAuto(); $("rod").hidden=true; document.body.classList.remove("rodon"); $("tab-rod").focus(); }
+
+function rdReset(){
+  rdAtura(); rdStopAuto(); RD.rs=777;
+  RD.q=$("rod-q").value.trim(); RD.ctx=tok(RD.q); RD.pl=RD.ctx.length; RD.gen=[]; RD.fi=false; RD.nou=false;
+  $("rod-dau").textContent="";
+  rdCalc(); rdText();
+  RD.busy=true; rdBotons(); rdGira(()=>{ RD.busy=false; rdBotons(); });
+}
+function rdCalc(){
+  if(!RD.m || !RD.ctx.length){ RD.d=null; RD.top=[]; return; }
+  RD.d=rdDist(RD.m, RD.ctx, rdT(), RD.pl); RD.top=RD.d.list.slice(0,3);
+}
+function rdText(){
+  const c=RD.ctx; let h="";
+  if(!c.length) h=`<span class="sig">Escriu una pregunta o l'inici d'un text.</span>`;
+  c.forEach((t,i)=>{ const sp=(i===0||!isWord(t)||(c[i-1]||"").endsWith("'"))?"":" ";
+    h+=sp+(i>=RD.pl ? `<span class="g${RD.nou && i===c.length-1?" new":""}">${esc(t)}</span>` : `<span class="p">${esc(t)}</span>`); });
+  if(c.length && !RD.fi) h+=`<span class="cur" aria-hidden="true"></span>`;
+  $("rod-txt").innerHTML=h;
+  const g=RD.gen.length, n=c.length;
+  if(!n){ $("rod-ci").textContent=""; return; }
+  const mt=rdMatch(RD.m,c), unk=[...new Set(c.slice(0,RD.pl).filter(t=>isWord(t)&&!RD.m.c1.has(t)))];
+  $("rod-ci").innerHTML=`Context: <b>${RD.pl}</b> fragments de la pregunta i <b>${g}</b> de generats. El rànquing es recalcula a cada pas amb tot aquest context, no només amb l'última paraula: `
+    +(mt.length ? `el tros final més llarg que el model troba al text és «<b>${esc(join(mt))}</b>» (${mt.length} ${mt.length===1?"fragment":"fragments"}) i les paraules de la memòria (fins a ${winN()}) marquen el tema.` : `no troba cap tros d'aquest final al text, i tria pel tema i per les paraules més freqüents.`)
+    +(unk.length?` No coneix: ${unk.map(esc).join(", ")}.`:"")
+    +(RD.fi?` <b>Frase acabada.</b>`:"");
+}
+/* valors dels rodets (percentatge sobre tot el vocabulari i, en la tria ponderada, pes entre els tres) */
+function rdValors(){
+  const s3=RD.top.reduce((x,o)=>x+o.p,0);
+  document.querySelectorAll("#reels .reel").forEach((r,i)=>{
+    const o=RD.top[i];
+    r.querySelector(".reel-p i").style.width=o?(100*o.p).toFixed(1)+"%":"0";
+    r.querySelector(".reel-v").innerHTML=o ? `${pct(o.p)}${RD.mode==="pond"?`<small>pes a la tria: ${pct(o.p/s3)}</small>`:`<small>probabilitat</small>`}` : `<small>cap més candidat</small>`;
+  });
+  const d=RD.d;
+  $("rod-resta").innerHTML = !d ? "" : `El model n'ha valorat ${d.list.length}. Aquests tres sumen ${pct(s3)}; la resta del vocabulari, ${pct(Math.max(0,1-s3))}.`+(d.known?"":" No ha trobat aquest final al text: els candidats surten del tema i de les paraules més freqüents.");
+  $("rod-mi").textContent = RD.mode==="pond"
+    ? "Tria ponderada: en aquesta demo la tria es limita a les tres opcions dels rodets, i un dau decideix segons el pes de cada una. La resta del vocabulari queda fora."
+    : "Sempre el primer: tria el fragment amb més probabilitat. Amb la mateixa pregunta, sempre surt el mateix text.";
+}
+/* els rodets giren i s'aturen en els tres candidats del rànquing actual */
+function rdGira(done, rapid){
+  const reels=[...document.querySelectorAll("#reels .reel")], H=64, pool=RD.m?RD.m.city:[];
+  reels.forEach(r=>r.classList.remove("tria","fora"));
+  rdValors();
+  reels.forEach((r,i)=>{
+    const o=RD.top[i], s=r.querySelector(".reel-s");
+    const cel = w => `<div${SIGN[w]||w==="—"?' class="sig"':""}>${esc(SIGN[w]?rdW(w):w)}</div>`;
+    if(reduced || !pool.length){ s.style.transition="none"; s.style.transform="none"; s.innerHTML=cel(o?o.w:"—"); return; }
+    const n=(rapid?6:10)+i*(rapid?2:4), items=[];
+    for(let k=0;k<n;k++) items.push(pool[Math.floor(Math.random()*pool.length)]);
+    items.push(o?o.w:"—");
+    s.innerHTML=items.map(cel).join(""); s.style.transition="none"; s.style.transform="translateY(0)";
+    r.classList.add("gira"); void s.offsetHeight;
+    const dur=(rapid?420:700)+i*(rapid?160:320);
+    s.style.transition=`transform ${dur}ms cubic-bezier(.15,.7,.25,1)`;
+    s.style.transform=`translateY(${-(items.length-1)*H}px)`;
+    rdTimer(()=>r.classList.remove("gira"), dur);
+  });
+  const tot = reduced||!pool.length ? 0 : (rapid?420+320:700+640)+60;
+  rdTimer(done, tot);
+}
+/* un pas: el llum salta pels rodets i s'atura en el triat; s'afegeix al text i es recalcula el rànquing */
+function rdPas(done){
+  if(RD.busy || RD.fi || !RD.top.length){ done&&done(); return; }
+  RD.busy=true; rdBotons();
+  let k=0, dau=null;
+  if(RD.mode==="pond"){ const s3=RD.top.reduce((x,o)=>x+o.p,0); dau=rr(); let acc=0; k=RD.top.length-1;
+    for(let i=0;i<RD.top.length;i++){ acc+=RD.top[i].p/s3; if(dau<=acc){ k=i; break; } } }
+  const reels=[...document.querySelectorAll("#reels .reel")], w=RD.top[k].w, rapid=RD.auto;
+  const salts=[]; const nS=reduced?0:(RD.mode==="pond"?7:4)+k;
+  for(let j=0;j<nS;j++) salts.push(j%RD.top.length);
+  salts.push(k);
+  let t=0;
+  salts.forEach((i,j)=>{ rdTimer(()=>{ reels.forEach((r,q)=>{ r.classList.toggle("tria",q===i); r.classList.toggle("fora",j===salts.length-1 && q!==i); }); }, t); t+=reduced?0:(rapid?60:90)+j*(rapid?14:24); });
+  rdTimer(()=>{
+    $("rod-dau").innerHTML = RD.mode==="pond"
+      ? `Dau <b>${dau.toFixed(2).replace(".",",")}</b>: cau a la franja del ${k+1}${k===0?"r":k===1?"n":"r"} candidat, «<b>${esc(rdW(w))}</b>».`
+      : `Sempre el primer: «<b>${esc(rdW(w))}</b>».`;
+  }, t);
+  rdTimer(()=>{
+    RD.ctx.push(w); RD.gen.push(w); RD.nou=true;
+    const paraules=RD.gen.filter(isWord).length;
+    if((w==="." && paraules>=3) || RD.gen.length>=30) RD.fi=true;
+    rdCalc(); rdText();
+    if(RD.fi){ RD.busy=false; rdBotons(); done&&done(); return; }
+    rdTimer(()=>rdGira(()=>{ RD.busy=false; rdBotons(); done&&done(); }, rapid), rapid?250:450);
+  }, t+(reduced?0:rapid?450:800));
+}
+function rdBotons(){
+  $("rod-pas").disabled = RD.busy || RD.fi || !RD.top.length;
+  $("rod-auto").disabled = !RD.auto && (RD.fi || !RD.top.length);
+}
+function rdStopAuto(){ RD.auto=false; $("rod-auto").textContent="Tota la frase"; rdBotons(); }
+function rdAuto(){
+  if(RD.auto){ rdStopAuto(); return; }
+  if(RD.fi || !RD.top.length) return;
+  RD.auto=true; $("rod-auto").textContent="Atura"; rdBotons();
+  const go=()=>{ if(!RD.auto) return; if(RD.fi){ rdStopAuto(); return; } rdPas(()=>{ if(RD.auto) rdTimer(go, 250); }); };
+  if(!RD.busy) go();
+}
+function rdMode(v){
+  RD.mode=v; $("rod-mode").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  $("rod-tz").hidden = v!=="pond";
+  if(!RD.busy){ rdCalc(); rdValors(); }
+}
+
+/* les dues proves pedagògiques */
+const PROVA1={ receptes:["per fer la truita cal","per fer la crema catalana cal"], gran:["per fer la crema catalana cal","per fer el suquet de peix cal"],
+  esports:["el partit de futbol","el partit de tennis"], espai:["mart té","la terra té"], natura:["al mar hi viuen","al bosc hi viuen"] };
+function rdCorpusOpts(){
+  const o=[{k:"hort", label:"Consells d'hort", name:"l'hort", text:HORT}];
+  Object.entries(THEMES).forEach(([k,t])=>{ if(!t.amagat) o.push({k, label:t.label, name:t.name, text:k==="receptes"?RECEPTES:t.text}); });
+  return o.filter(x=>x.text!==MA.text);
+}
+function rdProvesInicials(){
+  const k=rdKey(MA), pr=rdPresets();
+  const p1=PROVA1[k] || [pr[0]||"", pr[1]||pr[0]||""];
+  $("p1a").value=p1[0]; $("p1b").value=p1[1];
+  const opts=rdCorpusOpts(), cuina=k==="receptes"||k==="gran";
+  $("p2c").innerHTML=opts.map(o=>`<option value="${o.k}">${esc(o.label)}</option>`).join("");
+  $("p2c").value = cuina ? "hort" : (opts.find(o=>o.k==="receptes") ? "receptes" : opts[0].k);
+  $("p2q").value = cuina ? "la ceba es" : k ? "l'aigua" : (pr[0]||"");
+}
+function rdBarres(list){
+  if(!list.length) return `<p class="meta">Cap candidat.</p>`;
+  return list.map((o,i)=>`<div class="rod-bar${i===0?" u":""}"><span>${esc(rdW(o.w))}</span><span class="t"><i style="width:${(100*o.p).toFixed(1)}%"></i></span><span>${pct(o.p)}</span></div>`).join("");
+}
+function rdCol(tit, sub, q, m){
+  const c=tok(q), d=c.length ? rdDist(m,c,1,c.length).list.slice(0,3) : [];
+  const unk=[...new Set(c.filter(t=>isWord(t)&&!m.c1.has(t)))];
+  return {d, html:`<div class="rod-col"><h4>${tit}</h4><p class="q">${sub}</p>${rdBarres(d)}${unk.length?`<p class="meta" style="margin:6px 0 0">No coneix: ${unk.map(esc).join(", ")}</p>`:""}</div>`};
+}
+function rdVeredicte(a, b, quin){
+  if(!a.d.length || !b.d.length) return `<p class="rod-ver">No hi ha prou candidats per comparar.</p>`;
+  const x=a.d[0].w, y=b.d[0].w;
+  return x!==y
+    ? `<p class="rod-ver">Ha canviat el primer candidat: «<b>${esc(rdW(x))}</b>» a ${quin[0]} i «<b>${esc(rdW(y))}</b>» a ${quin[1]}. ${quin[2]}</p>`
+    : `<p class="rod-ver">El primer candidat és el mateix, «<b>${esc(rdW(x))}</b>»; només canvien els pesos. No tots els canvis capgiren el resultat: prova-ho amb un altre exemple.</p>`;
+}
+function rdProva1(){
+  const m=RD.m, e0=empremta(m);
+  const A=rdCol("Context A", `«<b>${esc($("p1a").value.trim())}</b>»`, $("p1a").value, m);
+  const B=rdCol("Context B", `«<b>${esc($("p1b").value.trim())}</b>»`, $("p1b").value, m);
+  const igual = empremta(m)===e0 && m===MA;
+  $("p1out").innerHTML=`<div class="rod-duo">${A.html}${B.html}</div>`
+    + rdVeredicte(A,B,["l'A","la B",`El model és el mateix a les dues columnes (${rdDesc(m)}): només ha canviat el context.`])
+    + `<p class="meta" style="margin:6px 0 0">Comprovació: ${igual?"el model no ha canviat durant la prova.":"atenció, el model ha canviat durant la prova."}</p>`;
+}
+function rdEntrenaB(o){
+  if(RD.B[o.k]) return RD.B[o.k];
+  const keepM=M, keepS=seed;
+  const m=newModel(o.text); m.name=o.name;
+  M=m; feed(m.T.length); sims(); m.pass=m.cuts.length;
+  M=keepM; seed=keepS;
+  RD.B[o.k]=m; return m;
+}
+function rdProva2(){
+  const o=rdCorpusOpts().find(x=>x.k===$("p2c").value); if(!o) return;
+  const q=$("p2q").value, e0=empremta(RD.m);
+  $("p2go").disabled=true;
+  $("p2out").innerHTML=`<p class="meta" style="margin:10px 0 0">Entrenant la ciutat B amb «${esc(o.label)}»…</p>`;
+  setTimeout(()=>{
+    const ja=!!RD.B[o.k], mB=rdEntrenaB(o);
+    const A=rdCol(`Ciutat A: ${esc(RD.m.name)}`, `La que has entrenat, sense tocar (${RD.m.pos} paraules)`, q, RD.m);
+    const B=rdCol(`Ciutat B: ${esc(mB.name)}`, `${ja?"Entrenada fa una estona":"Entrenada ara"} amb ${mB.pos} paraules, ${mB.cuts.length} passades`, q, mB);
+    $("p2out").innerHTML=`<p class="meta" style="margin:10px 0 0">Mateixa pregunta a totes dues: «<b>${esc(q.trim())}</b>».</p><div class="rod-duo">${A.html}${B.html}</div>`
+      + rdVeredicte(A,B,["la ciutat A","la B","La pregunta és la mateixa: el que ha canviat és el text amb què s'ha entrenat cada ciutat."])
+      + `<p class="meta" style="margin:6px 0 0">Comprovació: ${empremta(RD.m)===e0 && RD.m===MA?"la ciutat A i els rodets continuen amb el mateix model.":"atenció, la ciutat A ha canviat."}</p>`;
+    $("p2go").disabled=false;
+  }, 40);
+}
+
+$("rod-surt").onclick=tancaRodets;
+$("tab-rod").onclick=()=>obreRodets();
+$("prova").onclick=()=>obreRodets();
+$("rod-pas").onclick=()=>rdPas();
+$("rod-auto").onclick=rdAuto;
+$("rod-reset").onclick=()=>rdReset();
+$("rod-f").onsubmit=e=>{ e.preventDefault(); rdReset(); };
+$("rod-mode").querySelectorAll("button").forEach(b=>b.onclick=()=>rdMode(b.dataset.v));
+$("rod-temp").oninput=()=>{ RD.temp=+$("rod-temp").value; $("rod-tv").textContent=RD.temp.toFixed(1); if(!RD.busy){ rdCalc(); rdValors(); } };
+$("p1go").onclick=rdProva1;
+$("p2go").onclick=rdProva2;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("rod").hidden && !e.target.closest("input,textarea,select")) tancaRodets(); });
+const syncRod=()=>{ const d=$("tab-nit").disabled || !MA; $("tab-rod").disabled=d; $("prova").disabled=d; };
+new MutationObserver(syncRod).observe($("tab-nit"),{attributes:true,attributeFilter:["disabled"]});
+syncRod();
 }
 
 /* v0.30: en obrir-se (o tornar a primer pla) mira si GitHub ja serveix una versió més nova i, si cal, la carrega */
