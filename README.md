@@ -30,7 +30,7 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.34 | Tema nou «Tràmits de Mataró (100.000 paraules)»: ordenances fiscals 2026, web de tributs i pàgines d'atenció ciutadana de mataro.cat; afinament amb la guia «T'ho posem fàcil» de subvencions; ciutats grans amb menys fotogrames per passada perquè el mòbil no s'encalli |
 | v0.35 | El tema «Tràmits de Mataró» queda amagat (el text continua a la pàgina i al corpus, però no surt a la llista de temes) |
 | v0.36 | Pestanya «El context» nova sobre la ciutat entrenada: context escrit, d'exemple o dictat amb el micròfon (les paraules cauen en blau sobre el seu edifici; les desconegudes surten «fora de la ciutat»), sis normes per a la resposta, resposta amb context i sense amb els mateixos daus i barres comparades; l'exemple del futbol passa a ser un exemple guiat plegable |
-| v0.37 (prova, no publicada) | Branca `claude/rodets-0.37`: pestanya «4 · Rodets» a pantalla completa, sense mapa, amb el mateix model entrenat (sense reentrenar): context actual, tres candidats amb probabilitat, pas a pas o tota la frase, tria «sempre el primer» o ponderada entre els tres amb temperatura, i dues proves (canvia el context; canvia el corpus). Botó «Prova el model» a Entrenar |
+| v0.37 | Pestanya «4 · Rodets» a pantalla completa, sense mapa, amb el mateix model entrenat (sense reentrenar): context actual, tres candidats amb probabilitat, pas a pas o tota la frase, tria «sempre el primer» o ponderada entre els tres amb temperatura, i dues proves (canvia el context; canvia el corpus). Botó «Prova el model» a Entrenar |
 
 ## Contingut
 
