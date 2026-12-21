@@ -33,6 +33,7 @@ Cada versió és un commit. Per veure'n una: `git checkout <commit>`.
 | v0.37 | Pestanya «4 · Rodets» a pantalla completa, sense mapa, amb el mateix model entrenat (sense reentrenar): context actual, tres candidats amb probabilitat, pas a pas o tota la frase, tria «sempre el primer» o ponderada entre els tres amb temperatura, i dues proves (canvia el context; canvia el corpus). Botó «Prova el model» a Entrenar |
 | v0.38 | A «Rodets», la finestra de context en tres blocs: el que hi afegeixes tu (escrit, dictat, idees i normes, amb interruptor), la pregunta i el que ha dit el model; sota cada rodet, la probabilitat sense el teu bloc; i la resposta amb i sense el teu bloc, amb els mateixos daus |
 | v0.39 | A «Rodets», exemples preparats per a cada tema (context i pregunta) que es responen sols; les paraules de la resposta que venen del teu context surten en blau |
+| v0.40 | Panell lateral de configuració: tots els paràmetres del model (finestra de context, paraules seguides que reconeix, manera de triar, temperatura, frases, límit de paraules, pes de la pregunta, força del context, evita repetir-se) i del mapa (aspecte, perspectiva, càmera, llegenda), amb explicació de cada un i on es nota. Inferència, El context i Rodets ja no porten ajustos: només un resum amb el botó «Canvia'ls» |
 
 ## Contingut
 
